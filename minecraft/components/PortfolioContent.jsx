@@ -125,8 +125,7 @@ export default function PortfolioContent({ section, theme }) {
     return (
       <div className="mc-help-content">
         <p>
-          A small house tour, at your pace. Use the music button to switch the
-          soft instrumental soundtrack on or off.
+          A small house tour, at your pace. Use the speaker button to turn footsteps on or off.
         </p>
         <dl>
           <dt>Guided tour</dt>

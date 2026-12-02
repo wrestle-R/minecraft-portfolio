@@ -27,12 +27,12 @@ No environment variables or API credentials are required.
 - Scroll or swipe to follow the guided tour. With the scene focused, use Page Up and Page Down to jump between chapters, Home and End to reach either end, and the arrow keys to look around.
 - On desktop, choose **Explore freely** to walk with W A S D and look with the mouse.
 - Look for project frames and experience lecterns along the hall. The last stop has a link to contact details and tools.
-- Toggle the music with the speaker button. Press D to switch the theme.
+- Toggle footsteps with the speaker button. Press D to switch the theme.
 - Choose **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
 
 ## Source and deployment
 
-`minecraft/` contains the original scene, model, music, fonts, textures, model generation scripts, and build guides. Company logos needed by the experience live in `public/Techstack/`. The Monocraft font license is included in `minecraft/assets/fonts/OFL.txt`.
+`minecraft/` contains the original scene, model, fonts, textures, model generation scripts, and build guides. Company logos needed by the experience live in `public/Techstack/`. The Monocraft font license is included in `minecraft/assets/fonts/OFL.txt`.
 
 Vercel builds this Vite project with `npm run build` and publishes `dist/`. `vercel.json` keeps the `/minecraft` entry point working on direct visits and reloads. Pushes to `main` deploy through the connected GitHub repository.
 

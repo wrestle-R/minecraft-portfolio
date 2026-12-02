@@ -12,7 +12,7 @@ import { chapters } from "./data/layout";
 import { createController } from "./controls/navigation";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
-import AmbientMusic from "./components/AmbientMusic";
+import Footsteps from "./components/Footsteps";
 import ExploreDialog from "./components/ExploreDialog";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
@@ -311,7 +311,7 @@ export default function MinecraftPage() {
           <p className="mc-gesture-hint">
             <span aria-hidden="true">↓</span> {mobile ? "Swipe up to follow the story" : mode === "explore" ? "W A S D to walk · Esc to return" : "Scroll to follow the story · Drag to look"}
           </p>
-          <AmbientMusic />
+          <Footsteps controller={controller} />
           <span className="mc-sr-only" aria-live="polite">
             Chapter {chapter + 1}: {chapters[chapter].label}
           </span>

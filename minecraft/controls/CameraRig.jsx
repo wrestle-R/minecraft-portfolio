@@ -33,6 +33,8 @@ export default function CameraRig({
     exhibit: -1,
     mode: "tour",
     frames: 0,
+    stride: 0,
+    lastStep: 0,
   });
   useEffect(() => {
     const canvas = gl.domElement,
@@ -186,7 +188,9 @@ export default function CameraRig({
     if (document.hidden || c.paused) return;
     const dt = Math.min(delta, 0.05),
       alpha = 1 - Math.exp(-7 * dt);
-    if (s.mode !== c.mode) {
+    const previousX = camera.position.x, previousZ = camera.position.z;
+    const changedMode = s.mode !== c.mode;
+    if (changedMode) {
       c.keys.clear();
       c.drag = null;
       if (c.mode === "explore") {
@@ -241,6 +245,17 @@ export default function CameraRig({
       );
       camera.position.fromArray(c.position);
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
+    }
+    const distance = Math.hypot(camera.position.x - previousX, camera.position.z - previousZ);
+    if (changedMode || !s.frames) s.stride = 0;
+    else if (distance > 0.001) {
+      s.stride += distance;
+      const now = performance.now();
+      if (s.stride >= 0.85 && now - s.lastStep >= 240) {
+        c.playStep?.(camera.position.x, camera.position.z);
+        s.lastStep = now;
+        s.stride = 0;
+      }
     }
     const chapter = chapterAt(c.progress);
     const exhibit = chapter === 2 ? Math.min(4, Math.max(0, Math.round((-camera.position.z - 5) / 5))) :

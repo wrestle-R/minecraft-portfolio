@@ -1,0 +1,16 @@
+Footstep recordings from Minetest Game
+https://github.com/luanti-org/minetest_game/tree/master/mods/default/sounds
+
+snow-1 and snow-2: default_snow_footstep.1/2 by Ryding, CC0 1.0
+https://freesound.org/people/Ryding/sounds/94337/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+wood-1 and wood-2: default_wood_footstep.1/2 by Mito551, CC BY-SA 3.0
+https://creativecommons.org/licenses/by-sa/3.0/
+
+hard-1 and hard-2: default_hard_footstep.1/2 by Erdie, CC BY 3.0
+https://freesound.org/people/Erdie/sounds/41579/
+https://creativecommons.org/licenses/by/3.0/
+
+These versions are trimmed, filtered, level-adjusted and converted to mono MP3.
+Each adapted recording is distributed under its original license.

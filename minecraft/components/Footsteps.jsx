@@ -10,37 +10,54 @@ function savedMuted() {
   }
 }
 
-// Original one-shot sounds: a heel impact, then a quieter toe or snow crunch.
-function makeStep(context, surface) {
-  const snow = surface === "snow";
-  const wood = surface === "wood";
-  const duration = snow ? 0.2 : 0.16;
-  const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
-  const data = buffer.getChannelData(0);
-  let lowNoise = 0;
-  for (let i = 0; i < data.length; i++) {
-    const t = i / context.sampleRate;
-    const noise = Math.random() * 2 - 1;
-    lowNoise += (snow ? 0.24 : 0.1) * (noise - lowNoise);
-    const heel = Math.exp(-t * (snow ? 27 : 43));
-    const toe = t < 0.045 ? 0 : Math.exp(-(t - 0.045) * 50);
-    const knock = Math.sin(2 * Math.PI * (wood ? 164 : 89) * t) * heel;
-    const texture = snow ? lowNoise * (heel + toe) : lowNoise * heel + noise * toe * 0.12;
-    const fade = Math.min(1, t * 500, (duration - t) * 160);
-    data[i] = fade * (texture * 0.42 + knock * (snow ? 0.028 : wood ? 0.14 : 0.09));
-  }
-  return buffer;
+const surfaces = ["snow", "wood", "hard"];
+
+async function loadStep(context, name) {
+  const response = await fetch(`${import.meta.env.BASE_URL}audio/steps/${name}.mp3`);
+  if (!response.ok) throw new Error("Footstep unavailable");
+  return context.decodeAudioData(await response.arrayBuffer());
+}
+
+function playSample(context, buffer, rate, volume, cutoff, delay = 0) {
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  filter.type = "lowpass";
+  filter.frequency.value = cutoff;
+  filter.Q.value = 0.5;
+  gain.gain.value = volume;
+  source.connect(filter).connect(gain).connect(context.destination);
+  source.onended = () => {
+    source.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+  };
+  source.start(context.currentTime + delay);
 }
 
 export default function Footsteps({ controller }) {
   const [muted, setMuted] = useState(savedMuted);
   const audio = useRef(null);
   const buffers = useRef(new Map());
+  const nextFoot = useRef(1);
   const unlock = useCallback(() => {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context || document.hidden) return;
     try {
       audio.current ??= new Context();
+      const context = audio.current;
+      const cache = buffers.current;
+      for (const surface of surfaces) {
+        for (const foot of [1, 2]) {
+          const name = `${surface}-${foot}`;
+          if (cache.has(name)) continue;
+          cache.set(name, null);
+          loadStep(context, name).then(buffer => cache.set(name, buffer))
+            .catch(() => cache.delete(name));
+        }
+      }
       if (audio.current.state !== "running") audio.current.resume().catch(() => {});
     } catch { /* The tour also works without audio output. */ }
   }, []);
@@ -56,17 +73,22 @@ export default function Footsteps({ controller }) {
     const activate = (event) => {
       if (!event.target.closest?.(".mc-music")) unlock();
     };
-    controller.playStep = (x, z) => {
+    controller.playStep = (x, z, landing = false) => {
       const context = audio.current;
       if (document.hidden || context?.state !== "running") return;
-      const surface = z >= 16 ? "snow" : z < 1 && Math.abs(x) < 1 ? "wood" : "stone";
-      if (!buffers.current.has(surface)) buffers.current.set(surface, makeStep(context, surface));
-      const source = context.createBufferSource();
-      source.buffer = buffers.current.get(surface);
-      source.playbackRate.value = 0.90 + Math.random() * 0.2;
-      source.connect(context.destination);
-      source.onended = () => source.disconnect();
-      source.start();
+      const surface = z >= 16 ? "snow" : z < 1 && Math.abs(x) < 1 ? "wood" : "hard";
+      const foot = nextFoot.current;
+      const sample = buffers.current.get(`${surface}-${foot}`);
+      if (!sample) return;
+      nextFoot.current = 3 - foot;
+      const volume = surface === "snow" ? 0.27 : 0.42;
+      if (landing) {
+        playSample(context, sample, 0.84, volume, 1250);
+        const otherFoot = buffers.current.get(`${surface}-${3 - foot}`);
+        if (otherFoot) playSample(context, otherFoot, 0.92, volume * 0.4, 1800, 0.045);
+      } else {
+        playSample(context, sample, 0.96 + Math.random() * 0.08, volume, 3400);
+      }
     };
     window.addEventListener("keydown", activate, true);
     window.addEventListener("pointerdown", activate, true);

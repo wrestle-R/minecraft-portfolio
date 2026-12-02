@@ -274,7 +274,7 @@ export default function CameraRig({
       const height = elapsed * (5 - 8 * elapsed);
       if (elapsed >= 0.625) {
         s.jumpAt = null;
-        c.playStep?.(camera.position.x, camera.position.z);
+        c.playStep?.(camera.position.x, camera.position.z, true);
         s.stride = 0;
         s.lastStep = performance.now();
       } else camera.position.y += height;

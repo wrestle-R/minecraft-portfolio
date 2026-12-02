@@ -5,6 +5,15 @@ import skinUrl from "../assets/textures/explorer-skin.png";
 import VoxelBlocks from "./VoxelBlocks";
 
 const scale = 1.8 / 32;
+// Raised pieces sit over the painted skin and turn with the limb underneath.
+const helmet = [
+  [0, 31.75, 0, 8.8, 1.5, 8.8, "#325791"],
+  [0, 28.6, 4.05, 8.7, 5.4, 0.7, "#294880"],
+  ...[-1, 1].map(side => [side * 4.05, 28.5, 0, 0.7, 5.5, 8.5, "#36558a"]),
+  [0, 30.15, -4.12, 8.7, 0.8, 0.7, "#5777aa"],
+];
+const shoulder = [[0, -1.3, 0, 4.8, 3.4, 4.8, "#304e88"], [0, -2.9, 0, 4.9, 0.6, 4.9, "#637b9c"]];
+const boot = [[0, -10, -0.25, 4.12, 3.8, 4.8, "#345591"], [0, -8.2, -0.15, 4.2, 0.7, 4.7, "#7587a6"]];
 const shield = [
   [-2.3, -8, 0, 1, 8, 5, "#916e43"],
   [-2.9, -8, 0, 0.3, 6, 4, "#617888"],
@@ -46,14 +55,17 @@ export default function ExplorerAvatar({ limbs }) {
   );
   return <group scale={scale}>
     {block(0, 28)}
+    <VoxelBlocks blocks={helmet} />
     {block(1, 18)}
     {[-1, 1].map((side, i) => <group key={side}>
       <group name={i ? "right-arm" : "left-arm"} position={[side * 6, 24, 0]} ref={node => { limbs.current[i] = node; }}>
         {block(2, -6)}
+        <VoxelBlocks blocks={shoulder} />
         <VoxelBlocks blocks={i ? trident : shield} />
       </group>
       <group name={i ? "right-leg" : "left-leg"} position={[side * 2, 12, 0]} ref={node => { limbs.current[i + 2] = node; }}>
         {block(3, -6)}
+        <VoxelBlocks blocks={boot} />
       </group>
     </group>)}
   </group>;

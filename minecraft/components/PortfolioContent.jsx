@@ -22,10 +22,10 @@ export function Project({ project, theme }) {
       </div>
       <div className="mc-links">
         <a href={project.url} target="_blank" rel="noreferrer">
-          {project.primaryLabel || "Live demo"} ↗
+          {project.primaryLabel || "Live demo"}
         </a>
         <a href={project.github} target="_blank" rel="noreferrer">
-          Source code ↗
+          Source code
         </a>
       </div>
     </article>

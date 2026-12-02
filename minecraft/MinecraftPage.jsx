@@ -303,8 +303,8 @@ export default function MinecraftPage() {
             {entry?.period && <small>{entry.role} · {entry.period}</small>}
             <p>{entry?.summary || (chapter === 1 ? portfolio.identity.bio : chapters[chapter].detail)}</p>
             {entry?.github && <div className="mc-exhibit-links">
-              <a href={entry.url} target="_blank" rel="noreferrer">{entry.primaryLabel || "Live demo"} ↗</a>
-              <a href={entry.github} target="_blank" rel="noreferrer">Source code ↗</a>
+              <a href={entry.url} target="_blank" rel="noreferrer">{entry.primaryLabel || "Live demo"}</a>
+              <a href={entry.github} target="_blank" rel="noreferrer">Source code</a>
             </div>}
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>

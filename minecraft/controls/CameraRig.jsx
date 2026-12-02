@@ -47,7 +47,7 @@ export default function CameraRig({
     euler: new Euler(0, 0, 0, "YXZ"),
     chapter: -1,
     exhibit: -1,
-    mode: "tour",
+    mode: controller.mode,
     frames: 0,
     stride: 0,
     walkPhase: 0,

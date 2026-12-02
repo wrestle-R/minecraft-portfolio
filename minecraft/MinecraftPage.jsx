@@ -9,7 +9,7 @@ import {
 import { MAIN_PORTFOLIO_URL } from "../src/lib/domain-utils";
 import { useTheme } from "../src/context/ThemeContext";
 import { chapters } from "./data/layout";
-import { createController } from "./controls/navigation";
+import { restoreVisit, saveVisit } from "./controls/visit";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import Footsteps from "./components/Footsteps";
@@ -42,9 +42,20 @@ function PondCaption({ hidden }) {
 
 export default function MinecraftPage() {
   const { theme } = useTheme();
-  const controller = useRef(createController()).current;
+  const [controller] = useState(restoreVisit);
+  useEffect(() => {
+    const save = () => saveVisit(controller);
+    const hidden = () => { if (document.hidden) save(); };
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      save();
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, [controller]);
   const [locked, setLocked] = useState(false);
-  const [dragExplore, setDragExplore] = useState(false);
+  const [dragExplore, setDragExplore] = useState(controller.mode === "explore");
   const [jumpWarning, setJumpWarning] = useState(false);
   const warnJumper = useCallback(() => setJumpWarning(true), []);
   useEffect(() => {
@@ -103,6 +114,11 @@ export default function MinecraftPage() {
     setDragExplore(true);
   }, [controller]);
   useEffect(() => {
+    let lostFocus = false;
+    const blur = () => { if (controller.locked) lostFocus = true; };
+    const focus = () => { if (document.pointerLockElement) lostFocus = false; };
+    window.addEventListener("blur", blur);
+    window.addEventListener("focus", focus);
     const update = () => {
       const canvas = scene.current?.querySelector("canvas");
       const active = !!canvas && document.pointerLockElement === canvas;
@@ -118,12 +134,17 @@ export default function MinecraftPage() {
       controller.paused = false;
       controller.keys.clear();
       controller.drag = null;
-      controller.mode = active ? "explore" : "tour";
+      const interrupted = !active && (document.hidden || !document.hasFocus() || lostFocus);
+      setDragExplore(interrupted);
+      controller.mode = active || interrupted ? "explore" : "tour";
+      lostFocus = false;
       focusWorld.current = true;
     };
     document.addEventListener("pointerlockchange", update);
     document.addEventListener("pointerlockerror", handleLockFailure);
     return () => {
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("focus", focus);
       document.removeEventListener("pointerlockchange", update);
       document.removeEventListener("pointerlockerror", handleLockFailure);
       if (document.pointerLockElement) document.exitPointerLock();

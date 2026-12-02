@@ -1166,9 +1166,29 @@
   .mc-pond-toggle[aria-expanded="false"] + #mc-pond-bio { display: none; }
   #mc-pond-bio { padding: 0 14px 12px; }
 }
-.mc-exhibit-links { display: flex; justify-content: center; gap: 20px; margin-top: 5px; font-size: 13px; }
-.mc-exhibit-links a { pointer-events: auto; }
-.mc-exhibit-links a:hover { text-decoration: underline; }
+.mc-exhibit-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.mc-exhibit-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: #c7a66d;
+}
+.mc-exhibit-links a:is(:hover, :focus-visible) {
+  background: #413727;
+  text-decoration-color: currentColor;
+}
 
 .mc-explore-keys > kbd { padding-inline: 8px; margin-left: auto; }
 .mc-jump-warning {

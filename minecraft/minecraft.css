@@ -725,12 +725,25 @@
 }
 .mc-chapter-caption button:hover { background: #413727; }
 .mc-gesture-hint { animation: none; bottom: 29px; }
-.mc-gesture-hint > span { display: inline-block; margin-right: 7px; font-size: 18px; }
+.mc-swipe-hint { display: none; }
+@media (pointer: coarse) {
+  .mc-mouse-hint { display: none; }
+  .mc-swipe-hint { display: inline; }
+}
 @media (max-width: 700px), (pointer: coarse) {
-  .mc-explore-toggle, .mc-touch-controls { display: none; }
+  .mc-touch-controls { display: none; }
   .mc-chapter-caption { bottom: 103px; }
   .mc-chapter-caption button { font-size: 12px; line-height: 1.6; }
   .mc-gesture-hint { display: block; bottom: max(32px, env(safe-area-inset-bottom)); left: 20px; transform: none; font-size: 9px; }
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .mc-explore-toggle ~ .mc-gesture-hint {
+    top: max(16px, env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 
 /* Long tool names remain readable inside the scrollable details panel. */

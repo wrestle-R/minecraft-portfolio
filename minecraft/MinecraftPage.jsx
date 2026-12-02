@@ -59,12 +59,12 @@ export default function MinecraftPage() {
   const downloadCallback = useCallback(({ loaded, total }) => {
     setDownload({ loaded, total });
   }, []);
-  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px), (pointer: coarse)").matches);
+  const [canExplore, setCanExplore] = useState(() => window.matchMedia("(any-pointer: fine)").matches);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 700px), (pointer: coarse)");
+    const query = window.matchMedia("(any-pointer: fine)");
     const update = () => {
-      setMobile(query.matches);
-      if (query.matches) {
+      setCanExplore(query.matches);
+      if (!query.matches) {
         lockPending.current = false;
         if (document.pointerLockElement) document.exitPointerLock();
         setDragExplore(false);
@@ -317,14 +317,14 @@ export default function MinecraftPage() {
             <LoadingScreen download={download} onRead={readPortfolio} />
           )}
           {ready && <>
-          {!mobile && <button
+          {canExplore && <button
             className="mc-explore-toggle"
             onClick={dragExplore ? returnToTour : openExplore}
             aria-haspopup={dragExplore ? undefined : "dialog"}
           >
             {dragExplore ? "Back to tour" : "Explore freely"}
           </button>}
-          {!mobile && explorePrompt && (
+          {canExplore && explorePrompt && (
             <ExploreDialog
               sensitivity={sensitivity}
               onSensitivity={(value) => {
@@ -358,7 +358,10 @@ export default function MinecraftPage() {
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>
           <p className="mc-gesture-hint">
-            <span aria-hidden="true">↓</span> {mobile ? "Swipe up to follow the story" : mode === "explore" ? "W A S D to walk · Esc to return" : "Scroll to follow the story · Drag to look"}
+            {mode === "explore" ? "W A S D to walk · Esc to return" : <>
+              <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>
+              <span className="mc-swipe-hint">Swipe up to follow the story</span>
+            </>}
           </p>
           <Footsteps controller={controller} />
           <span className="mc-sr-only" aria-live="polite">

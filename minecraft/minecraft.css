@@ -1027,8 +1027,11 @@
   gap: 10px;
 }
 .mc-explore-actions button {
+  display: grid;
+  place-items: center;
   min-height: 46px;
-  padding: 9px 12px;
+  /* Center the label on the raised face above its five-pixel bevel. */
+  padding: 7px 12px 12px;
   border-radius: 0;
   border: 2px solid;
   font: 11px Monocraft, monospace;

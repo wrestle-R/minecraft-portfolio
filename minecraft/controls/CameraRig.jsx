@@ -14,6 +14,7 @@ export default function CameraRig({
   onReady,
   onFailure,
   onExhibit,
+  onJumpWarning,
 }) {
   const { camera, gl, size, invalidate } = useThree();
   // React also updates the controls when a dialog closes or input mode changes.
@@ -35,6 +36,9 @@ export default function CameraRig({
     frames: 0,
     stride: 0,
     lastStep: 0,
+    jumpAt: null,
+    recentJumps: [],
+    nextWarning: 0,
   });
   useEffect(() => {
     const canvas = gl.domElement,
@@ -122,6 +126,21 @@ export default function CameraRig({
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
+      if (k === " ") {
+        e.preventDefault();
+        const s = scratch.current;
+        if (e.repeat || s.jumpAt !== null) return;
+        const now = performance.now();
+        s.jumpAt = now;
+        s.recentJumps = s.recentJumps.filter(time => now - time < 6000);
+        s.recentJumps.push(now);
+        if (s.recentJumps.length >= 5 && now >= s.nextWarning) {
+          s.nextWarning = now + 20000;
+          onJumpWarning();
+        }
+        invalidate();
+        return;
+      }
       const tour = controller.mode === "tour";
       const jump = tour && chapterKeys.includes(k);
       if (!jump && !lookKeys.includes(k) && (tour || !walkKeys.includes(k))) return;
@@ -181,7 +200,7 @@ export default function CameraRig({
       document.removeEventListener("visibilitychange", reset);
       canvas.removeEventListener("webglcontextlost", lost);
     };
-  }, [gl, controller, onFailure, invalidate]);
+  }, [gl, controller, onFailure, onJumpWarning, invalidate]);
   useFrame((state, delta) => {
     const s = scratch.current,
       c = controller;
@@ -191,6 +210,7 @@ export default function CameraRig({
     const previousX = camera.position.x, previousZ = camera.position.z;
     const changedMode = s.mode !== c.mode;
     if (changedMode) {
+      s.jumpAt = null;
       c.keys.clear();
       c.drag = null;
       if (c.mode === "explore") {
@@ -246,9 +266,19 @@ export default function CameraRig({
       camera.position.fromArray(c.position);
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
     }
+    if (s.jumpAt !== null) {
+      const elapsed = (performance.now() - s.jumpAt) / 1000;
+      const height = elapsed * (5 - 8 * elapsed);
+      if (elapsed >= 0.625) {
+        s.jumpAt = null;
+        c.playStep?.(camera.position.x, camera.position.z);
+        s.stride = 0;
+        s.lastStep = performance.now();
+      } else camera.position.y += height;
+    }
     const distance = Math.hypot(camera.position.x - previousX, camera.position.z - previousZ);
     if (changedMode || !s.frames) s.stride = 0;
-    else if (distance > 0.001) {
+    else if (s.jumpAt === null && distance > 0.001) {
       s.stride += distance;
       const now = performance.now();
       if (s.stride >= 0.85 && now - s.lastStep >= 240) {
@@ -271,7 +301,7 @@ export default function CameraRig({
     s.frames++;
     if (s.frames === 2) onReady();
     const moving = c.keys.size > 0 || (c.mode === "tour" && c.progress !== c.target);
-    if (moving || s.frames === 1) invalidate();
+    if (moving || s.jumpAt !== null || s.frames === 1) invalidate();
     if (!moving || s.frames % 30 === 0) {
       // Read-only diagnostics for repeatable local verification.
       gl.domElement.dataset.renderStats = JSON.stringify({

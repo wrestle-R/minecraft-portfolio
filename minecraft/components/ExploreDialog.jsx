@@ -40,6 +40,7 @@ export default function ExploreDialog({
         <span aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
         <span aria-hidden="true">Walk</span>
         <span className="mc-sr-only">Use W, A, S, and D to walk.</span>
+        <kbd>Space</kbd><span>Jump</span>
       </div>
       <label htmlFor="mc-sensitivity">
         Mouse sensitivity <output aria-hidden="true" htmlFor="mc-sensitivity">{sensitivity.toFixed(1)}</output>

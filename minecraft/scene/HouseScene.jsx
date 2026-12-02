@@ -160,6 +160,7 @@ export default function HouseScene({
   onProgress,
   onFailure,
   onExhibit,
+  onJumpWarning,
   presentation = false,
 }) {
   const { period, preset } = useDaylight();
@@ -222,6 +223,7 @@ export default function HouseScene({
         onReady={onReady}
         onFailure={onFailure}
         onExhibit={onExhibit}
+        onJumpWarning={onJumpWarning}
       />}
     </Canvas>
   );

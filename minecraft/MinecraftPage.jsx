@@ -26,6 +26,13 @@ export default function MinecraftPage() {
   const [explorePrompt, setExplorePrompt] = useState(false);
   const [locking, setLocking] = useState(false);
   const [lockError, setLockError] = useState("");
+  const [jumpWarning, setJumpWarning] = useState(false);
+  const warnJumper = useCallback(() => setJumpWarning(true), []);
+  useEffect(() => {
+    if (!jumpWarning) return;
+    const timer = setTimeout(() => setJumpWarning(false), 4500);
+    return () => clearTimeout(timer);
+  }, [jumpWarning]);
   const [sensitivity, setSensitivity] = useState(1.2);
   const lockPending = useRef(false);
   const reloadOnRetry = useRef(false);
@@ -267,6 +274,7 @@ export default function MinecraftPage() {
                   onProgress={downloadCallback}
                   onFailure={failure}
                   onExhibit={setExhibit}
+                  onJumpWarning={warnJumper}
                   theme={theme}
                 />
               </Suspense>
@@ -296,6 +304,10 @@ export default function MinecraftPage() {
               error={lockError}
             />
           )}
+          {jumpWarning && <aside className="mc-jump-warning" role="status">
+            <strong>Slow down!</strong>
+            <span>Your avatar has an ACL tear. Give those blocky knees a break.</span>
+          </aside>}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
           <div className="mc-chapter-caption">
             <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>

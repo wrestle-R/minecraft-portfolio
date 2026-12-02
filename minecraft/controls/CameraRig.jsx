@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Euler, Quaternion, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
+import ExplorerAvatar from "../scene/ExplorerAvatar";
 import { floorAt, moveWalker } from "./navigation";
 
 const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
@@ -24,7 +25,9 @@ export default function CameraRig({
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, size.width, invalidate]);
+  const avatar = useRef(null);
   const scratch = useRef({
+    lastWalker: new Vector3(),
     target: new Vector3(),
     position: new Vector3(),
     quaternion: new Quaternion(),
@@ -80,7 +83,7 @@ export default function CameraRig({
       }
     };
     const down = (e) => {
-      if (controller.paused || controller.mode === "explore" || e.button > 0) return;
+      if (controller.paused || controller.locked || e.button > 0) return;
       canvas.focus({ preventScroll: true });
       controller.moved = false;
       controller.drag = {
@@ -94,7 +97,7 @@ export default function CameraRig({
       canvas.setPointerCapture(e.pointerId);
     };
     const move = (e) => {
-      if (controller.paused || controller.mode === "explore") return;
+      if (controller.paused || controller.locked) return;
       const d = controller.drag;
       if (!d || d.id !== e.pointerId) return;
       const dx = e.clientX - d.x,
@@ -121,7 +124,7 @@ export default function CameraRig({
       controller.drag = null;
     };
     const key = (e) => {
-      if (controller.paused || e.target !== canvas || (controller.mode === "explore" && !controller.locked)) return;
+      if (controller.paused || e.target !== canvas) return;
       const k = e.key.toLowerCase();
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -207,7 +210,7 @@ export default function CameraRig({
     if (document.hidden || c.paused) return;
     const dt = Math.min(delta, 0.05),
       alpha = 1 - Math.exp(-7 * dt);
-    const previousX = camera.position.x, previousZ = camera.position.z;
+    const previousX = s.lastWalker.x, previousZ = s.lastWalker.z;
     const changedMode = s.mode !== c.mode;
     if (changedMode) {
       s.jumpAt = null;
@@ -287,6 +290,7 @@ export default function CameraRig({
         s.stride = 0;
       }
     }
+    s.lastWalker.copy(camera.position);
     const chapter = chapterAt(c.progress);
     const exhibit = chapter === 2 ? Math.min(4, Math.max(0, Math.round((-camera.position.z - 5) / 5))) :
       chapter === 3 ? Math.min(2, Math.max(0, Math.round((-camera.position.z - 15) / 5))) : -1;
@@ -297,6 +301,29 @@ export default function CameraRig({
     if (s.chapter !== chapter) {
       s.chapter = chapter;
       onChapter(chapter);
+    }
+    const thirdPerson = c.mode === "explore" && c.thirdPerson;
+    avatar.current.visible = !!thirdPerson;
+    if (thirdPerson) {
+      const eye = s.lastWalker;
+      avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
+      if (changedMode) avatar.current.rotation.y = c.yaw;
+      else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
+
+      // Shorten the camera arm against the same walls and exhibits as the walker.
+      const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
+      let reach = 0;
+      for (let step = 0.15; step <= 2.85; step += 0.15) {
+        if (floorAt(eye.x + dx * step, eye.z + dz * step) === null) break;
+        reach = step;
+      }
+      if (reach < 0.45) avatar.current.visible = false;
+      else {
+        const x = eye.x + dx * reach, z = eye.z + dz * reach;
+        const height = Math.max(floorAt(x, z) + 0.25, eye.y + 0.43 - Math.sin(c.pitch) * reach);
+        camera.position.set(x, z < 0 ? Math.min(4.7, height) : height, z);
+        camera.lookAt(eye.x, eye.y - 0.35, eye.z);
+      }
     }
     s.frames++;
     if (s.frames === 2) onReady();
@@ -316,5 +343,5 @@ export default function CameraRig({
       });
     }
   });
-  return null;
+  return <group ref={avatar} visible={false}><ExplorerAvatar /></group>;
 }

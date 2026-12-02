@@ -23,6 +23,9 @@ export default function MinecraftPage() {
   const { theme } = useTheme();
   const controller = useRef(createController()).current;
   const [locked, setLocked] = useState(false);
+  const [dragExplore, setDragExplore] = useState(false);
+  const [thirdPerson, setThirdPerson] = useState(false);
+  const [capture, setCapture] = useState(false);
   const [explorePrompt, setExplorePrompt] = useState(false);
   const [locking, setLocking] = useState(false);
   const [lockError, setLockError] = useState("");
@@ -43,7 +46,7 @@ export default function MinecraftPage() {
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const mode = locked ? "explore" : "tour";
+  const mode = locked || dragExplore ? "explore" : "tour";
   const [chapter, setChapter] = useState(0);
   const [exhibit, setExhibit] = useState(-1);
   const [readerSection, setReaderSection] = useState(null);
@@ -64,6 +67,7 @@ export default function MinecraftPage() {
       if (query.matches) {
         lockPending.current = false;
         if (document.pointerLockElement) document.exitPointerLock();
+        setDragExplore(false);
         setExplorePrompt(false);
         setLocking(false);
         controller.paused = false;
@@ -110,7 +114,32 @@ export default function MinecraftPage() {
       if (document.pointerLockElement) document.exitPointerLock();
     };
   }, [controller, handleLockFailure]);
-  async function captureMouse() {
+  function returnToTour() {
+    if (document.pointerLockElement) document.exitPointerLock();
+    controller.mode = "tour";
+    controller.keys.clear();
+    controller.drag = null;
+    setDragExplore(false);
+    focusWorld.current = true;
+  }
+  useEffect(() => {
+    if (!dragExplore) return;
+    const escape = event => {
+      if (event.key === "Escape") returnToTour();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [dragExplore, controller]);
+  async function startExploring() {
+    controller.thirdPerson = thirdPerson;
+    if (!capture) {
+      controller.mode = "explore";
+      controller.paused = false;
+      focusWorld.current = true;
+      setExplorePrompt(false);
+      setDragExplore(true);
+      return;
+    }
     if (lockPending.current) return;
     const canvas = scene.current?.querySelector("canvas");
     setLockError("");
@@ -210,8 +239,12 @@ export default function MinecraftPage() {
     focusWorld.current = false;
   }, [ready, staticView, mode]);
   useEffect(() => {
-    if (staticView) closeExplore();
-  }, [staticView, closeExplore]);
+    if (staticView) {
+      closeExplore();
+      setDragExplore(false);
+      controller.mode = "tour";
+    }
+  }, [staticView, closeExplore, controller]);
   return (
     <main
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
@@ -286,10 +319,10 @@ export default function MinecraftPage() {
           {ready && <>
           {!mobile && <button
             className="mc-explore-toggle"
-            onClick={openExplore}
-            aria-haspopup="dialog"
+            onClick={dragExplore ? returnToTour : openExplore}
+            aria-haspopup={dragExplore ? undefined : "dialog"}
           >
-            Explore freely
+            {dragExplore ? "Back to tour" : "Explore freely"}
           </button>}
           {!mobile && explorePrompt && (
             <ExploreDialog
@@ -298,7 +331,11 @@ export default function MinecraftPage() {
                 setSensitivity(value);
                 controller.sensitivity = value / 1000;
               }}
-              onStart={captureMouse}
+              thirdPerson={thirdPerson}
+              onPerspective={setThirdPerson}
+              capture={capture}
+              onCapture={setCapture}
+              onStart={startExploring}
               onClose={closeExplore}
               locking={locking}
               error={lockError}
@@ -309,7 +346,7 @@ export default function MinecraftPage() {
             <span>Your avatar has an ACL tear. Give those blocky knees a break.</span>
           </aside>}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
-          <div className="mc-chapter-caption">
+          <div className="mc-chapter-caption" hidden={dragExplore}>
             <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>
             <h2>{entry?.name || entry?.company || chapters[chapter].title}</h2>
             {entry?.period && <small>{entry.role} · {entry.period}</small>}

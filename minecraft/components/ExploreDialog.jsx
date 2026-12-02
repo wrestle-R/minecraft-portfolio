@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 
+import portrait from "../assets/textures/explorer-portrait.png";
+
 export default function ExploreDialog({
   sensitivity,
   onSensitivity,
+  thirdPerson, onPerspective, capture, onCapture,
   onStart,
   onClose,
   locking,
@@ -30,11 +33,11 @@ export default function ExploreDialog({
       }}
     >
       <div className="mc-explore-heading">
-        <span className="mc-explore-block" aria-hidden="true" />
+        <img className="mc-explorer-portrait" src={portrait} alt="Blue-armored explorer with a shield and trident" />
         <h2 id="mc-explore-title">Explore freely</h2>
       </div>
       <p id="mc-explore-instructions">
-        Your mouse controls where you look. Press Escape to release it and return to the tour.
+        {capture ? "Move the mouse to look. Your browser will show its pointer-capture notice." : "Hold and drag to look around. Your cursor stays free."} Press Escape to return to the tour.
       </p>
       <div className="mc-explore-keys">
         <span aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
@@ -42,6 +45,17 @@ export default function ExploreDialog({
         <span className="mc-sr-only">Use W, A, S, and D to walk.</span>
         <kbd>Space</kbd><span>Jump</span>
       </div>
+      <fieldset className="mc-perspective">
+        <legend>Camera view</legend>
+        <div>
+          <button type="button" aria-pressed={!thirdPerson} onClick={() => onPerspective(false)}>First person</button>
+          <button type="button" aria-pressed={thirdPerson} onClick={() => onPerspective(true)}>Third person</button>
+        </div>
+      </fieldset>
+      <label className="mc-capture-option">
+        <input type="checkbox" checked={capture} onChange={event => onCapture(event.target.checked)} />
+        Capture mouse to look without dragging
+      </label>
       <label htmlFor="mc-sensitivity">
         Mouse sensitivity <output aria-hidden="true" htmlFor="mc-sensitivity">{sensitivity.toFixed(1)}</output>
       </label>

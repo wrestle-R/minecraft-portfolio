@@ -914,28 +914,6 @@
   gap: 14px;
   margin-bottom: 14px;
 }
-.mc-explore-block {
-  position: relative;
-  flex: 0 0 34px;
-  height: 34px;
-  background:
-    linear-gradient(#bb8955 0 0) 6px 19px / 4px 4px no-repeat,
-    linear-gradient(#bc8a53 0 0) 20px 16px / 4px 4px no-repeat,
-    linear-gradient(#6a442b 0 0) 17px 24px / 4px 4px no-repeat,
-    linear-gradient(#65412c 0 0) 3px 26px / 4px 4px no-repeat,
-    #93613e;
-  border: 2px solid #271e15;
-  box-shadow: inset -3px -3px #70492d;
-}
-.mc-explore-block::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 14px;
-  background: repeating-linear-gradient(90deg, #8da54e 0 5px, #65863b 5px 10px);
-  border-top: 2px solid #abc66a;
-  clip-path: polygon(0 0, 100% 0, 100% 77%, 83% 77%, 83% 58%, 65% 58%, 65% 100%, 45% 100%, 45% 67%, 23% 67%, 23% 100%, 0 100%);
-}
 .mc-explore-start h2 {
   margin: 0;
   font: clamp(21px, 4vmin, 29px)/1.25 Monocraft, monospace;
@@ -984,7 +962,7 @@
   font-size: 13px;
 }
 .mc-explore-start output { color: #ffe09b; font: 12px Monocraft, monospace; }
-.mc-explore-start input {
+.mc-explore-start input[type="range"] {
   appearance: none;
   display: block;
   width: 100%;
@@ -1160,3 +1138,12 @@
 }
 .mc-jump-warning strong { display: block; color: #ffd37f; font: 14px Monocraft, monospace; }
 .mc-jump-warning span { font-size: 13px; }
+
+.mc-explorer-portrait { width: 54px; height: 60px; object-fit: contain; image-rendering: pixelated; background: #141818; border: 2px solid #846840; }
+.mc-perspective { border: 0; padding: 0; margin: 0 0 12px; }
+.mc-perspective legend { margin-bottom: 5px; font-size: 13px; }
+.mc-perspective > div { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.mc-perspective button { min-height: 38px; font: 11px Monocraft, monospace; background: #28221c; border: 2px solid #604a37; }
+.mc-perspective button[aria-pressed="true"] { color: #f6dcad; border-color: #c6a267; background: #50402e; }
+.mc-explore-start .mc-capture-option { justify-content: flex-start; align-items: center; gap: 8px; margin: 0 0 14px; min-height: 30px; }
+.mc-capture-option input { accent-color: #aec96d; }

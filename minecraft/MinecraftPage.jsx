@@ -14,7 +14,6 @@ import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import Footsteps from "./components/Footsteps";
 import bandagedHeart from "./assets/textures/bandaged-heart.png";
-import ExploreDialog from "./components/ExploreDialog";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
 import "./minecraft.css";
@@ -46,11 +45,6 @@ export default function MinecraftPage() {
   const controller = useRef(createController()).current;
   const [locked, setLocked] = useState(false);
   const [dragExplore, setDragExplore] = useState(false);
-  const [thirdPerson, setThirdPerson] = useState(false);
-  const [capture, setCapture] = useState(false);
-  const [explorePrompt, setExplorePrompt] = useState(false);
-  const [locking, setLocking] = useState(false);
-  const [lockError, setLockError] = useState("");
   const [jumpWarning, setJumpWarning] = useState(false);
   const warnJumper = useCallback(() => setJumpWarning(true), []);
   useEffect(() => {
@@ -58,7 +52,6 @@ export default function MinecraftPage() {
     const timer = setTimeout(() => setJumpWarning(false), 4500);
     return () => clearTimeout(timer);
   }, [jumpWarning]);
-  const [sensitivity, setSensitivity] = useState(1.2);
   const lockPending = useRef(false);
   const reloadOnRetry = useRef(false);
   const readerHeading = useRef(null);
@@ -90,8 +83,7 @@ export default function MinecraftPage() {
         lockPending.current = false;
         if (document.pointerLockElement) document.exitPointerLock();
         setDragExplore(false);
-        setExplorePrompt(false);
-        setLocking(false);
+
         controller.paused = false;
         controller.mode = "tour";
         controller.lookTouch = false;
@@ -105,9 +97,11 @@ export default function MinecraftPage() {
   const handleLockFailure = useCallback(() => {
     if (!lockPending.current) return;
     lockPending.current = false;
-    setLocking(false);
-    setLockError("Couldn’t capture your mouse. Try again or stay on the guided tour.");
-  }, []);
+
+    controller.mode = "explore";
+    focusWorld.current = true;
+    setDragExplore(true);
+  }, [controller]);
   useEffect(() => {
     const update = () => {
       const canvas = scene.current?.querySelector("canvas");
@@ -120,8 +114,7 @@ export default function MinecraftPage() {
       lockPending.current = false;
       controller.locked = active;
       setLocked(active);
-      setLocking(false);
-      setExplorePrompt(false);
+
       controller.paused = false;
       controller.keys.clear();
       controller.drag = null;
@@ -153,24 +146,13 @@ export default function MinecraftPage() {
     return () => window.removeEventListener("keydown", escape);
   }, [dragExplore, controller]);
   async function startExploring() {
-    controller.thirdPerson = thirdPerson;
-    if (!capture) {
-      controller.mode = "explore";
-      controller.paused = false;
-      focusWorld.current = true;
-      setExplorePrompt(false);
-      setDragExplore(true);
-      return;
-    }
     if (lockPending.current) return;
     const canvas = scene.current?.querySelector("canvas");
-    setLockError("");
+    lockPending.current = true;
     if (!canvas?.requestPointerLock) {
-      setLockError("This browser doesn’t support mouse capture. You can still take the guided tour.");
+      handleLockFailure();
       return;
     }
-    lockPending.current = true;
-    setLocking(true);
     try {
       await canvas.requestPointerLock();
     } catch {
@@ -230,19 +212,6 @@ export default function MinecraftPage() {
       focusReader.current = false;
     }
   }, [staticView, readerSection]);
-  function openExplore() {
-    controller.keys.clear();
-    controller.drag = null;
-    controller.paused = true;
-    setLockError("");
-    setExplorePrompt(true);
-  }
-  const closeExplore = useCallback(() => {
-    lockPending.current = false;
-    controller.paused = false;
-    setLocking(false);
-    setExplorePrompt(false);
-  }, [controller]);
   function showWorld() {
     if (reloadOnRetry.current) {
       window.location.reload();
@@ -262,11 +231,12 @@ export default function MinecraftPage() {
   }, [ready, staticView, mode]);
   useEffect(() => {
     if (staticView) {
-      closeExplore();
+      lockPending.current = false;
+      if (document.pointerLockElement) document.exitPointerLock();
       setDragExplore(false);
       controller.mode = "tour";
     }
-  }, [staticView, closeExplore, controller]);
+  }, [staticView, controller]);
   return (
     <main
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
@@ -342,28 +312,10 @@ export default function MinecraftPage() {
           {ready && <>
           {canExplore && <button
             className="mc-explore-toggle"
-            onClick={dragExplore ? returnToTour : openExplore}
-            aria-haspopup={dragExplore ? undefined : "dialog"}
+            onClick={dragExplore ? returnToTour : startExploring}
           >
             {dragExplore ? "Back to tour" : "Explore freely"}
           </button>}
-          {canExplore && explorePrompt && (
-            <ExploreDialog
-              sensitivity={sensitivity}
-              onSensitivity={(value) => {
-                setSensitivity(value);
-                controller.sensitivity = value / 1000;
-              }}
-              thirdPerson={thirdPerson}
-              onPerspective={setThirdPerson}
-              capture={capture}
-              onCapture={setCapture}
-              onStart={startExploring}
-              onClose={closeExplore}
-              locking={locking}
-              error={lockError}
-            />
-          )}
           {jumpWarning && <aside className="mc-jump-warning" role="status">
             <img src={bandagedHeart} alt="" width="39" height="33" />
             <div><strong>ACL tear!</strong><span>Easy on the jumps.</span></div>
@@ -381,7 +333,7 @@ export default function MinecraftPage() {
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>}
           <p className="mc-gesture-hint">
-            {mode === "explore" ? "W A S D to walk · Esc to return" : <>
+            {mode === "explore" ? (dragExplore ? "Drag to look · " : "") + "WASD walk · V camera · Esc return" : <>
               <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>
               <span className="mc-swipe-hint">Swipe up to follow the story</span>
             </>}

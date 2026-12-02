@@ -131,6 +131,18 @@ export default function CameraRig({
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
+      if (controller.mode === "explore" && ["v", "-", "=", "+"].includes(k)) {
+        e.preventDefault();
+        if (k === "v") {
+          if (!e.repeat) controller.thirdPerson = !controller.thirdPerson;
+        } else {
+          const change = k === "-" ? -0.0001 : 0.0001;
+          controller.sensitivity = Math.max(0.0004, Math.min(0.002, controller.sensitivity + change));
+        }
+        invalidate();
+        return;
+      }
+
       if (k === " ") {
         e.preventDefault();
         const s = scratch.current;

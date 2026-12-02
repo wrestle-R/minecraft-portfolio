@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import musicUrl from "../assets/audio/snowfall.mp3?url";
+import musicUrl from "../assets/audio/lanternlight.mp3?url";
 
 const preferenceKey = "minecraft-music-muted";
 function savedMuted() {
@@ -20,7 +20,7 @@ export default function AmbientMusic() {
     const player = new Audio(musicUrl);
     player.loop = true;
     player.preload = "none";
-    player.volume = 0.22;
+    player.volume = 0.26;
     audio.current = player;
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
@@ -28,7 +28,7 @@ export default function AmbientMusic() {
     player.addEventListener("pause", onPause);
     player.addEventListener("error", onPause);
     const start = (event) => {
-      if (event.target.closest?.(".mc-music, .mc-back")) return;
+      if (event.target.closest?.(".mc-music")) return;
       if (!wanted.current || document.hidden || !player.paused) return;
       // A real pointer/key gesture satisfies browser audio policies.
       activated.current = true;

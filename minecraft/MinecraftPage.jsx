@@ -56,6 +56,7 @@ export default function MinecraftPage() {
   }, [controller]);
   const [locked, setLocked] = useState(false);
   const [dragExplore, setDragExplore] = useState(controller.mode === "explore");
+  const [resumeMouse, setResumeMouse] = useState(controller.mode === "explore");
   const [jumpWarning, setJumpWarning] = useState(false);
   const warnJumper = useCallback(() => setJumpWarning(true), []);
   useEffect(() => {
@@ -111,6 +112,7 @@ export default function MinecraftPage() {
 
     controller.mode = "explore";
     focusWorld.current = true;
+    setResumeMouse(false);
     setDragExplore(true);
   }, [controller]);
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function MinecraftPage() {
         return;
       }
       lockPending.current = false;
+      if (active) canvas.focus({ preventScroll: true });
       controller.locked = active;
       setLocked(active);
 
@@ -135,6 +138,7 @@ export default function MinecraftPage() {
       controller.keys.clear();
       controller.drag = null;
       const interrupted = !active && (document.hidden || !document.hasFocus() || lostFocus);
+      setResumeMouse(interrupted);
       setDragExplore(interrupted);
       controller.mode = active || interrupted ? "explore" : "tour";
       lostFocus = false;
@@ -310,7 +314,7 @@ export default function MinecraftPage() {
         </div>
       ) : (
         <>
-          <div ref={scene} className="mc-scene" data-mode={mode} inert={!ready}>
+          <div ref={scene} onClick={dragExplore && resumeMouse ? startExploring : undefined} className="mc-scene" data-mode={mode} inert={!ready}>
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene
@@ -354,7 +358,7 @@ export default function MinecraftPage() {
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>}
           <p className="mc-gesture-hint">
-            {mode === "explore" ? (dragExplore ? "Drag to look · " : "") + "WASD walk · V camera · Esc return" : <>
+            {mode === "explore" ? (dragExplore ? (resumeMouse ? "Click to resume mouse look · " : "Drag to look · ") : "") + "WASD walk · V camera · Esc return" : <>
               <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>
               <span className="mc-swipe-hint">Swipe up to follow the story</span>
             </>}

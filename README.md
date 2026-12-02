@@ -25,9 +25,9 @@ No environment variables or API credentials are required.
 ## Exploring
 
 - Scroll or swipe to follow the guided tour. With the scene focused, use Page Up and Page Down to jump between chapters, Home and End to reach either end, and the arrow keys to look around.
-- On desktop, choose **Explore freely** to walk with W A S D and look with the mouse.
+- On desktop, open **Explore freely** to choose first or third person. Walk with W A S D, drag to look, and press Space to jump. Enable mouse capture for hands-free looking. Escape returns to the tour.
 - Look for project frames and experience lecterns along the hall. The last stop has a link to contact details and tools.
-- Toggle footsteps with the speaker button. Press D to switch the theme.
+- The speaker button toggles footsteps on snow, stone, and wood. Press D to switch the theme.
 - Choose **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
 
 ## Source and deployment

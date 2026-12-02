@@ -19,6 +19,27 @@ import LoadingScreen from "./components/LoadingScreen";
 import "./minecraft.css";
 const HouseScene = lazy(() => import("./scene/HouseScene"));
 
+function PondCaption({ hidden }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="mc-chapter-caption mc-pond-caption" hidden={hidden}>
+      <button
+        type="button"
+        className="mc-pond-toggle"
+        aria-expanded={expanded}
+        aria-controls="mc-pond-bio"
+        onClick={() => setExpanded(!expanded)}
+      >
+        About Russel <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+      </button>
+      <div id="mc-pond-bio">
+        <h2>{chapters[1].title}</h2>
+        <p>{portfolio.identity.bio}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function MinecraftPage() {
   const { theme } = useTheme();
   const controller = useRef(createController()).current;
@@ -346,17 +367,17 @@ export default function MinecraftPage() {
             <span>Your avatar has an ACL tear. Give those blocky knees a break.</span>
           </aside>}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
-          <div className="mc-chapter-caption" hidden={dragExplore}>
+          {chapter === 1 ? <PondCaption hidden={dragExplore} /> : <div className="mc-chapter-caption" hidden={dragExplore}>
             <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>
             <h2>{entry?.name || entry?.company || chapters[chapter].title}</h2>
             {entry?.period && <small>{entry.role} · {entry.period}</small>}
-            <p>{entry?.summary || (chapter === 1 ? portfolio.identity.bio : chapters[chapter].detail)}</p>
+            <p>{entry?.summary || chapters[chapter].detail}</p>
             {entry?.github && <div className="mc-exhibit-links">
               <a href={entry.url} target="_blank" rel="noreferrer">{entry.primaryLabel || "Live demo"}</a>
               <a href={entry.github} target="_blank" rel="noreferrer">Source code</a>
             </div>}
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
-          </div>
+          </div>}
           <p className="mc-gesture-hint">
             {mode === "explore" ? "W A S D to walk · Esc to return" : <>
               <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>

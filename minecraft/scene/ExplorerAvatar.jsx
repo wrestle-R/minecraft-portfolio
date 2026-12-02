@@ -1,95 +1,157 @@
 import { useEffect, useMemo } from "react";
 import { useLoader } from "@react-three/fiber";
-import { BoxGeometry, NearestFilter, SRGBColorSpace, TextureLoader } from "three";
-import skinUrl from "../assets/textures/explorer-skin.png";
-import VoxelBlocks from "./VoxelBlocks";
+import { LinearFilter, SRGBColorSpace, TextureLoader } from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import skinUrl from "../assets/textures/explorer-skin.webp";
 
-const scale = 1.8 / 32;
-const shield = [
-  [0, 0, 0, 7, 15, 0.8, "#935c27"],
-  ...["#935d29", "#a36b32", "#96602a", "#9e672c"].flatMap((wood, i) => [
-    [(i - 1.5) * 1.5, 0, -0.42, 1.5, 14, 0.08, wood],
-    [(i - 1.5) * 1.5, i % 2 ? 2 : -2, -0.48, 1.5, 2, 0.06, "#885323"],
-  ]),
-  ...[-1, 1].flatMap(side => [
-    [side * 3.55, 0, 0, 0.9, 16, 1.2, "#c3c6da"],
-    [0, side * 7.5, 0, 6.2, 1, 1.2, "#b7bbd1"],
-    ...[-1, 1].map(end => [side * 1.85, end * 4.5, -0.53, 0.72, 1, 0.15, "#acb0c2"]),
-    [0, side * 1.6, 1.1, 1, 0.9, 1.6, "#674023"],
-  ]),
-  [0, 0, 1.95, 1, 4, 1, "#704a29"],
+// Each atlas row holds the six faces of one piece in BoxGeometry order.
+const surfaces = [
+  "face",
+  "helmet",
+  "chest",
+  "rightShoulder",
+  "leftShoulder",
+  "rightHand",
+  "leftHand",
+  "rightThigh",
+  "leftThigh",
+  "rightBoot",
+  "leftBoot",
+  "oak",
 ];
-const trident = [
-  [0, -0.4, 0, 0.86, 17, 0.86, "#158a9a"],
-  [0, -8.8, 0, 1.4, 1.6, 1.4, "#55e2ed"],
-  [0, 7.8, 0, 1.5, 2, 1.25, "#0c8799"],
-  [0, 9, 0, 5.4, 1.4, 1.25, "#23c6d7"],
-  ...[-2.05, 0, 2.05].flatMap(x => {
-    const length = x ? 3.8 : 5.2;
-    return [
-      [x, 9 + length / 2, 0, 1.25, length, 1.25, "#43d3e7"],
-      [x, 9 + length, 0, 1.25, 1.2, 1.25, "#b2f5ff"],
-    ];
-  }),
-];
-
-// Atlas faces follow BoxGeometry's +X, -X, +Y, -Y, +Z, -Z order.
-function skinBox(w, h, d, left, top, firstRow = 0, rows = h) {
-  const geometry = new BoxGeometry(w, rows, d);
-  const uv = geometry.attributes.uv;
-  for (const [face, width] of [d, d, w, w, w, w].entries()) {
-    const cap = face === 2 || face === 3;
-    const height = cap ? d : rows;
-    const row = cap ? top : top + firstRow;
-    for (let corner = 0; corner < 4; corner++) {
-      const i = face * 4 + corner;
-      uv.setXY(i, (left + uv.getX(i) * width) / 128, 1 - (row + (1 - uv.getY(i)) * height) / 64);
-    }
-    left += width;
+function armorBox(row, from = 0, to = 1) {
+  const box = new RoundedBoxGeometry(1, 1, 1, 1, 0.021);
+  const uv = box.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    const face = Math.floor((i * 6) / uv.count);
+    const y = 1 - uv.getY(i);
+    const v = face === 2 || face === 3 ? y : from + (to - from) * y;
+    // Inset half a texel so linear filtering cannot pick up the neighboring tile.
+    uv.setXY(
+      i,
+      (face + (0.5 + uv.getX(i) * 159) / 160) / 6,
+      1 - (row + (0.5 + v * 159) / 160) / surfaces.length,
+    );
   }
-  return geometry;
+  return box;
+}
+
+function Block({ position, size, color }) {
+  return (
+    <mesh position={position} scale={size}>
+      <boxGeometry />
+      <meshStandardMaterial
+        color={color}
+        emissive={color}
+        emissiveIntensity={0.65}
+        roughness={0.7}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+function Trident() {
+  return (
+    <group rotation={[-1.28, 0.12, -0.49]} scale={0.93}>
+      <Block position={[0, -1.1, 0]} size={[0.8, 16, 0.8]} color="#128e9f" />
+      <Block position={[0, -9.3, 0]} size={[1.38, 1.55, 1.38]} color="#49dae8" />
+      <Block position={[0, 6, 0]} size={[1.1, 1.5, 1]} color="#17a0ac" />
+      <Block position={[0, 7, 0]} size={[1.5, 2, 1.15]} color="#087e89" />
+      <Block position={[0, 8, 0]} size={[5.3, 1.3, 1.15]} color="#20b7c8" />
+      {[-2, 0, 2].map((x) => {
+        const height = x ? 3.4 : 5;
+        return (
+          <group key={x}>
+            <Block position={[x, 8.35 + height / 2, 0]} size={[1.25, height, 1.25]} color="#44d3e9" />
+            <Block position={[x, 8 + height * 0.72, 0]} size={[1.26, 0.85, 1.26]} color="#85e5f2" />
+            <Block position={[x, 8.8 + height, 0]} size={[1.25, 0.9, 1.25]} color="#baf4ff" />
+          </group>
+        );
+      })}
+    </group>
+  );
 }
 
 export default function ExplorerAvatar({ limbs }) {
   const skin = useLoader(TextureLoader, skinUrl);
-  skin.magFilter = skin.minFilter = NearestFilter;
+  skin.magFilter = LinearFilter;
   skin.colorSpace = SRGBColorSpace;
-  const parts = useMemo(() => [
-    skinBox(8, 8, 8, 0, 0), skinBox(8, 12, 4, 0, 9),
-    skinBox(4, 12, 4, 0, 22, 5, 7), skinBox(4, 12, 4, 24, 22, 0, 6),
-    skinBox(8, 8, 8, 0, 36), skinBox(4, 12, 4, 0, 22, 0, 5),
-    skinBox(4, 12, 4, 24, 22, 6, 6),
-  ], []);
-  useEffect(() => () => parts.forEach(part => part.dispose()), [parts]);
-  const block = (part, y, dimensions) => (
-    <mesh geometry={parts[part]} position={[0, y, 0]} scale={dimensions}>
-      <meshLambertMaterial map={skin} alphaTest={0.5} emissiveMap={skin} emissive="white" emissiveIntensity={0.45} />
+  const pieces = useMemo(() => {
+    const meshes = Object.fromEntries(surfaces.map((name, row) => [name, armorBox(row)]));
+    meshes.belt = armorBox(2, 0.82, 1);
+    for (const side of ["left", "right"]) {
+      meshes[side + "Pauldron"] = armorBox(surfaces.indexOf(side + "Shoulder"), 0, 0.42);
+      meshes[side + "Cuff"] = armorBox(surfaces.indexOf(side + "Boot"), 0, 0.18);
+      meshes[side + "Sole"] = armorBox(surfaces.indexOf(side + "Boot"), 0.74, 1);
+    }
+    return meshes;
+  }, []);
+  useEffect(() => () => Object.values(pieces).forEach((piece) => piece.dispose()), [pieces]);
+  const piece = (name, position, size) => (
+    <mesh geometry={pieces[name]} position={position} scale={size}>
+      <meshLambertMaterial
+        color="#777777"
+        emissive="#f3f3f3"
+        emissiveMap={skin}
+        map={skin}
+        toneMapped={false}
+        alphaTest={0.5}
+      />
     </mesh>
   );
-  return <group scale={scale}>
-    {block(0, 27.6, [1.1, 1.07, 1.08])}
-    {block(4, 27.6, [1.2, 1.15, 1.18])}
-    {block(1, 17.9, [0.91, 0.96, 1.15])}
-    {[-1, 1].map((side, i) => <group key={side}>
-      <group name={i ? "right-arm" : "left-arm"} position={[side * 5.35, 23.55, 0]} ref={node => { limbs.current[i] = node; }}>
-        <group rotation={[i ? 0.27 : 0.04, 0, side * 0.1]}>
-          {block(5, -2.43, [1.07, 0.97, 1.16])}
-          {block(2, -8.25, [0.92, 0.97, 0.98])}
-          {i ? (
-            <group position={[0, -9.4, -1.7]} scale={1.12} rotation={[-0.59, 0, -0.17]}>
-              <VoxelBlocks blocks={trident} />
+  return (
+    <group scale={1.8 / 32}>
+      {piece("face", [0, 27.62, 0], [9.08, 9.35, 8.6])}
+      {piece("helmet", [0, 27.62, 0], [9.96, 9.62, 9.55])}
+      {piece("chest", [0, 17.83, 0], [7.55, 10.55, 4.75])}
+      {piece("belt", [0, 13.32, 0], [8.23, 1.94, 5.45])}
+      {["left", "right"].map((side, i) => {
+        const sign = i ? 1 : -1;
+        return (
+          <group key={side}>
+            <group
+              name={side + "-arm"}
+              position={[sign * 5.55, 24.15, 0]}
+              ref={(node) => {
+                limbs.current[i] = node;
+              }}
+            >
+              <group rotation={[i ? 0.1 : 0.02, 0, sign * (i ? 0.26 : 0.13)]}>
+                {piece(side + "Shoulder", [0, -3.1, 0], [4.25, 6.2, 4.65])}
+                {piece(side + "Pauldron", [0, -1.27, 0], [4.62, 2.64, 4.98])}
+                <group position={[0, -6.14, 0]} rotation={[i ? 0.76 : 0.04, 0, 0]}>
+                  {piece(side + "Hand", [0, -2.87, 0], [3.48, 5.74, 3.65])}
+                  {i ? (
+                    <group position={[0, -4.72, -1.55]}>
+                      <Trident />
+                    </group>
+                  ) : (
+                    <group name="shield" position={[-2.75, -3.75, -0.15]} rotation={[0, 1.1, 0]}>
+                      <Block position={[0, 0, 0]} size={[8.5, 15.4, 1.02]} color="#bcc0d3" />
+                      {piece("oak", [0, 0, -0.53], [7.05, 13.45, 0.1])}
+                      {piece("oak", [0, 0, 0.53], [7.05, 13.45, 0.1])}
+                      <Block position={[0, 0, 1.12]} size={[1.4, 4, 1.6]} color="#925f32" />
+                    </group>
+                  )}
+                </group>
+              </group>
             </group>
-          ) : (
-            <group name="shield" position={[-3.4, -10.1, -0.9]} rotation={[0.02, 1.07, 0]}>
-              <VoxelBlocks blocks={shield} />
+            <group
+              name={side + "-leg"}
+              position={[sign * 2.23, 12.65, 0]}
+              ref={(node) => {
+                limbs.current[i + 2] = node;
+              }}
+            >
+              {piece(side + "Thigh", [0, -2.73, 0], [4.19, 5.46, 4.13])}
+              {piece(side + "Boot", [0, -9.04, -0.12], [4.38, 7.2, 4.6])}
+              {piece(side + "Cuff", [0, -6.06, -0.1], [4.78, 1.29, 5.03])}
+              {piece(side + "Sole", [0, -11.7, -0.35], [4.65, 1.86, 5.18])}
             </group>
-          )}
-        </group>
-      </group>
-      <group name={i ? "right-leg" : "left-leg"} position={[side * 2.13, 12.25, 0]} ref={node => { limbs.current[i + 2] = node; }}>
-        {block(3, -3.06, [0.95, 1.02, 1])}
-        {block(6, -9.18, [1.06, 1.02, 1.14])}
-      </group>
-    </group>)}
-  </group>;
+          </group>
+        );
+      })}
+    </group>
+  );
 }

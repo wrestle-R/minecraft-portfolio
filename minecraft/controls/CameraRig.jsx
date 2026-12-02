@@ -347,16 +347,19 @@ export default function CameraRig({
     if (thirdPerson) {
       const walking = !changedMode && distance > 0.001 && s.jumpAt === null;
       s.walkPhase = walking ? (s.walkPhase + distance * Math.PI / 0.85) % (2 * Math.PI) : 0;
-      const swing = Math.sin(s.walkPhase) * (crouching ? 0.27 : 0.62);
+      const running = walking && c.keys.has("control") && !crouching;
+      const swing = Math.sin(s.walkPhase) * (crouching ? 0.27 : running ? 0.98 : 0.62);
+      const armSwing = running ? swing * 0.5 : swing;
       const [leftArm, rightArm, leftLeg, rightLeg] = limbs.current;
       leftLeg.rotation.x = swing;
-      rightArm.rotation.x = swing + (crouching ? 0.2 : 0);
-      rightLeg.rotation.x = leftArm.rotation.x = -swing;
+      rightLeg.rotation.x = -swing;
+      rightArm.rotation.x = armSwing + (crouching ? 0.2 : running ? 0.26 : 0);
+      leftArm.rotation.x = -armSwing;
       const eye = s.lastWalker;
-      const lean = crouching ? -0.56 : 0;
+      const lean = crouching ? -0.56 : running ? -0.31 : 0;
       torso.current.position.set(0, crouching ? 11.65 : 12.65, crouching ? 0.55 : 0);
       torso.current.rotation.x = lean;
-      neck.current.rotation.x = -lean;
+      neck.current.rotation.x = running ? 0.12 : -lean;
       grip.current.rotation.x = crouching ? 0.45 : 0;
 
       avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);

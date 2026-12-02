@@ -323,6 +323,7 @@ export default function MinecraftPage() {
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene
+                  exploring={mode === "explore"}
                   controller={controller}
                   onChapter={setChapter}
                   onReady={readyCallback}

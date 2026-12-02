@@ -13,6 +13,7 @@ import { createController } from "./controls/navigation";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import Footsteps from "./components/Footsteps";
+import bandagedHeart from "./assets/textures/bandaged-heart.png";
 import ExploreDialog from "./components/ExploreDialog";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
@@ -363,8 +364,8 @@ export default function MinecraftPage() {
             />
           )}
           {jumpWarning && <aside className="mc-jump-warning" role="status">
-            <strong>Slow down!</strong>
-            <span>Your avatar has an ACL tear. Give those blocky knees a break.</span>
+            <img src={bandagedHeart} alt="" width="39" height="33" />
+            <div><strong>ACL tear!</strong><span>Easy on the jumps.</span></div>
           </aside>}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
           {chapter === 1 ? <PondCaption hidden={dragExplore} /> : <div className="mc-chapter-caption" hidden={dragExplore}>

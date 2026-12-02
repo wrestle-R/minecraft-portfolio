@@ -42,19 +42,35 @@
       "summary": "Manage environment variables from a web dashboard or the command line."
     },
     {
-      "id": 3,
-      "name": "T3code Themes",
-      "description": "Animated themes for T3 Code, starting with fish swimming around the chat.",
-      "url": "https://t3code-themes.vercel.app/",
-      "github": "https://github.com/wrestle-R/T3code-Themes",
+      "id": 6,
+      "name": "LogIt",
+      "description": "Track activities, build habits, and log progress from Android widgets.",
+      "url": "https://github.com/wrestle-R/LogIt/releases/latest",
+      "github": "https://github.com/wrestle-R/LogIt",
+      "tech": [
+        "Kotlin",
+        "Android",
+        "Firebase"
+      ],
+      "summary": "Track activities, build habits, and log progress from Android widgets.",
+      "primaryLabel": "Download App",
+      "imageLight": "LogIt_preview_light.png",
+      "imageDark": "LogIt_preview_dark.png"
+    },
+    {
+      "id": 7,
+      "name": "Expenser",
+      "description": "Track income, expenses, and recurring transactions across bank accounts, cash, and Splitwise.",
+      "summary": "Track income and expenses across bank accounts, cash, and Splitwise.",
+      "url": "https://expenser-rdp.vercel.app/",
+      "github": "https://github.com/wrestle-R/Expenser",
       "tech": [
         "Next.js",
-        "TypeScript",
-        "CSS"
+        "React Native",
+        "TypeScript"
       ],
-      "summary": "Animated themes for T3 Code, starting with fish swimming around the chat.",
-      "imageLight": "T3code-Themes_landing_light.png",
-      "imageDark": "T3code-Themes_landing_dark.png"
+      "imageDark": "Expenser_preview_dark.png",
+      "imageLight": "Expenser_preview_light.png"
     },
     {
       "id": 5,
@@ -74,22 +90,6 @@
       "imageLight": "HyprTrack_preview_light.png",
       "imageDark": "HyprTrack_preview_dark.png",
       "summary": "Track Hyprland app usage locally and see where your focus goes."
-    },
-    {
-      "id": 6,
-      "name": "LogIt",
-      "description": "Track activities, build habits, and log progress from Android widgets.",
-      "url": "https://github.com/wrestle-R/LogIt/releases/latest",
-      "github": "https://github.com/wrestle-R/LogIt",
-      "tech": [
-        "Kotlin",
-        "Android",
-        "Firebase"
-      ],
-      "summary": "Track activities, build habits, and log progress from Android widgets.",
-      "primaryLabel": "Download App",
-      "imageLight": "LogIt_preview_light.png",
-      "imageDark": "LogIt_preview_dark.png"
     }
   ],
   "experiences": [

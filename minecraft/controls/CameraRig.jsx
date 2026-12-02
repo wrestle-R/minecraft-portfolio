@@ -9,6 +9,9 @@ const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
 const chapterKeys = ["pageup", "pagedown", "home", "end"];
 
+const windupMs = 85;
+const landingMs = 160;
+
 function startJump(state, onJumpWarning, eyeY) {
   const now = performance.now();
   state.jumpAt = now;
@@ -57,6 +60,7 @@ export default function CameraRig({
     walkPhase: 0,
     lastStep: 0,
     jumpAt: null,
+    landedAt: -Infinity,
     recentJumps: [],
     nextWarning: 0,
   });
@@ -249,6 +253,7 @@ export default function CameraRig({
     const changedMode = s.mode !== c.mode;
     if (changedMode) {
       s.jumpAt = null;
+      s.landedAt = -Infinity;
       c.keys.clear();
       c.drag = null;
       if (c.mode === "explore") {
@@ -306,12 +311,15 @@ export default function CameraRig({
       camera.position.fromArray(c.position);
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
     }
+    const now = performance.now();
+    const airborneTime = s.jumpAt === null ? 0 : Math.max(0, (now - s.jumpAt - windupMs) / 1000);
     if (s.jumpAt !== null) {
-      const elapsed = (performance.now() - s.jumpAt) / 1000;
+      const elapsed = airborneTime;
       const height = elapsed * (5 - 8 * elapsed);
       const landingHeight = c.mode === "explore" ? camera.position.y - s.jumpEye : 0;
       if (elapsed >= 0.3125 && height <= landingHeight) {
         s.jumpAt = null;
+        s.landedAt = now;
         c.playStep?.(camera.position.x, camera.position.z, true);
         s.stride = 0;
         s.lastStep = performance.now();
@@ -350,19 +358,26 @@ export default function CameraRig({
       const running = walking && c.keys.has("control") && !crouching;
       const swing = Math.sin(s.walkPhase) * (crouching ? 0.27 : running ? 0.98 : 0.62);
       const armSwing = running ? swing * 0.5 : swing;
-      const [leftArm, rightArm, leftLeg, rightLeg] = limbs.current;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
-      rightArm.rotation.x = armSwing + (crouching ? 0.2 : running ? 0.26 : 0);
-      leftArm.rotation.x = -armSwing;
+      const tuck = s.jumpAt === null ? 0 : Math.sin(Math.PI * Math.min(1, airborneTime / 0.625));
+      const windup = s.jumpAt === null ? 0 : Math.min(1, (now - s.jumpAt) / 45)
+        * Math.max(0, 1 - airborneTime / 0.11);
+      const impact = Math.max(0, 1 - (now - s.landedAt) / landingMs);
+      const bend = Math.max(windup, impact);
+      const [leftArm, rightArm, leftLeg, rightLeg, leftKnee, rightKnee] = limbs.current;
+      leftLeg.rotation.x = swing * (1 - bend) + 0.2 * tuck + 0.78 * bend;
+      rightLeg.rotation.x = -swing * (1 - bend) + 1.18 * tuck + 0.78 * bend;
+      leftKnee.rotation.x = -0.99 * tuck - 1.42 * bend;
+      rightKnee.rotation.x = -1.1 * tuck - 1.42 * bend;
+      rightArm.rotation.x = armSwing + 0.43 * tuck + (crouching ? 0.2 : running ? 0.26 : 0);
+      leftArm.rotation.x = -armSwing - 0.16 * tuck;
       const eye = s.lastWalker;
-      const lean = crouching ? -0.56 : running ? -0.31 : 0;
-      torso.current.position.set(0, crouching ? 11.65 : 12.65, crouching ? 0.55 : 0);
+      const lean = crouching ? -0.66 : running ? -0.31 : -0.16 * bend;
+      torso.current.position.set(0, crouching ? 11.65 : 12.65, crouching ? 0.25 : 0);
       torso.current.rotation.x = lean;
       neck.current.rotation.x = running ? 0.12 : -lean;
       grip.current.rotation.x = crouching ? 0.45 : 0;
 
-      avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
+      avatar.current.position.set(eye.x, eye.y - 1.65 - 0.17 * bend, eye.z);
       if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
       else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
 
@@ -387,7 +402,7 @@ export default function CameraRig({
     if (s.frames === 2) onReady();
     const moving = walkKeys.some(key => c.keys.has(key)) || lookKeys.some(key => c.keys.has(key))
       || (c.mode === "tour" && c.progress !== c.target);
-    if (moving || s.jumpAt !== null || s.frames === 1) invalidate();
+    if (moving || s.jumpAt !== null || (thirdPerson && now - s.landedAt < landingMs) || s.frames === 1) invalidate();
     if (!moving || s.frames % 30 === 0) {
       // Read-only diagnostics for repeatable local verification.
       gl.domElement.dataset.renderStats = JSON.stringify({

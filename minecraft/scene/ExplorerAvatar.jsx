@@ -153,9 +153,11 @@ export default function ExplorerAvatar({ limbs, torso, neck, grip }) {
           }}
         >
           {piece(side + "Thigh", [0, -2.73, 0], [4.19, 5.46, 4.13])}
-          {piece(side + "Boot", [0, -9.04, -0.12], [4.38, 7.2, 4.6])}
-          {piece(side + "Cuff", [0, -6.06, -0.1], [4.78, 1.29, 5.03])}
-          {piece(side + "Sole", [0, -11.7, -0.35], [4.65, 1.86, 5.18])}
+          <group name={side + "-knee"} position={[0, -5.46, 0]} ref={node => { limbs.current[i + 4] = node; }}>
+            {piece(side + "Boot", [0, -3.58, -0.12], [4.38, 7.2, 4.6])}
+            {piece(side + "Cuff", [0, -0.60, -0.1], [4.78, 1.29, 5.03])}
+            {piece(side + "Sole", [0, -6.24, -0.35], [4.65, 1.86, 5.18])}
+          </group>
         </group>
       ))}
     </group>

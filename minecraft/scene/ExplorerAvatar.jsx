@@ -15,8 +15,17 @@ const helmet = [
 const shoulder = [[0, -1.3, 0, 4.8, 3.4, 4.8, "#304e88"], [0, -2.9, 0, 4.9, 0.6, 4.9, "#637b9c"]];
 const boot = [[0, -10, -0.25, 4.12, 3.8, 4.8, "#345591"], [0, -8.2, -0.15, 4.2, 0.7, 4.7, "#7587a6"]];
 const shield = [
-  [-2.3, -8, 0, 1, 8, 5, "#916e43"],
-  [-2.9, -8, 0, 0.3, 6, 4, "#617888"],
+  [0, 0, 0, 11, 19, 1.6, "#967140"],
+  ...["#a37b46", "#b68b52", "#9e7843", "#b38750", "#aa8049"].map((tint, i) =>
+    [(i - 2) * 2, 0, -0.82, 1.9, 18, 0.12, tint]),
+  ...[-1, 1].flatMap(side => [
+    [side * 5.6, 0, 0, 0.9, 20, 2, "#929ca7"],
+    [0, side * 9.6, 0, 11.5, 0.9, 2, "#abb1bc"],
+    [0, side * 5, -0.95, 11, 1.3, 0.3, "#626a76"],
+    [0, side * 2.8, 1.7, 2, 1.2, 2, "#745237"],
+    ...[-1, 1].map(end => [side * 4.4, end * 5, -1.19, 0.75, 0.75, 0.3, "#c0c3c4"]),
+  ]),
+  [0, 0, 2.7, 1.8, 6.5, 1.4, "#61432c"],
 ];
 const trident = [
   [0, -7, -2.5, 0.8, 17, 0.8, "#368988"],
@@ -61,7 +70,11 @@ export default function ExplorerAvatar({ limbs }) {
       <group name={i ? "right-arm" : "left-arm"} position={[side * 6, 24, 0]} ref={node => { limbs.current[i] = node; }}>
         {block(2, -6)}
         <VoxelBlocks blocks={shoulder} />
-        <VoxelBlocks blocks={i ? trident : shield} />
+        {i ? <VoxelBlocks blocks={trident} /> : (
+          <group name="shield" position={[-2.6, -9.5, -4.6]} rotation={[0.06, 0.72, -0.04]}>
+            <VoxelBlocks blocks={shield} />
+          </group>
+        )}
       </group>
       <group name={i ? "right-leg" : "left-leg"} position={[side * 2, 12, 0]} ref={node => { limbs.current[i + 2] = node; }}>
         {block(3, -6)}

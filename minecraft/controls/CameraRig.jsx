@@ -38,6 +38,9 @@ export default function CameraRig({
     invalidate();
   }, [camera, size.width, invalidate]);
   const limbs = useRef([]);
+  const torso = useRef(null);
+  const neck = useRef(null);
+  const grip = useRef(null);
   const avatar = useRef(null);
   const scratch = useRef({
     lastWalker: new Vector3(),
@@ -344,12 +347,18 @@ export default function CameraRig({
     if (thirdPerson) {
       const walking = !changedMode && distance > 0.001 && s.jumpAt === null;
       s.walkPhase = walking ? (s.walkPhase + distance * Math.PI / 0.85) % (2 * Math.PI) : 0;
-      const swing = Math.sin(s.walkPhase) * 0.62;
+      const swing = Math.sin(s.walkPhase) * (crouching ? 0.27 : 0.62);
       const [leftArm, rightArm, leftLeg, rightLeg] = limbs.current;
-      leftLeg.rotation.x = rightArm.rotation.x = swing;
+      leftLeg.rotation.x = swing;
+      rightArm.rotation.x = swing + (crouching ? 0.2 : 0);
       rightLeg.rotation.x = leftArm.rotation.x = -swing;
       const eye = s.lastWalker;
-      avatar.current.scale.y = crouching ? 0.8 : 1;
+      const lean = crouching ? -0.56 : 0;
+      torso.current.position.set(0, crouching ? 11.65 : 12.65, crouching ? 0.55 : 0);
+      torso.current.rotation.x = lean;
+      neck.current.rotation.x = -lean;
+      grip.current.rotation.x = crouching ? 0.45 : 0;
+
       avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
       if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
       else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
@@ -390,5 +399,5 @@ export default function CameraRig({
       });
     }
   });
-  return <group ref={avatar} visible={false}><ExplorerAvatar limbs={limbs} /></group>;
+  return <group ref={avatar} visible={false}><ExplorerAvatar limbs={limbs} torso={torso} neck={neck} grip={grip} /></group>;
 }

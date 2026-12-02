@@ -73,7 +73,7 @@ function Trident() {
   );
 }
 
-export default function ExplorerAvatar({ limbs }) {
+export default function ExplorerAvatar({ limbs, torso, neck, grip }) {
   const skin = useLoader(TextureLoader, skinUrl);
   skin.magFilter = LinearFilter;
   skin.colorSpace = SRGBColorSpace;
@@ -102,17 +102,20 @@ export default function ExplorerAvatar({ limbs }) {
   );
   return (
     <group scale={1.8 / 32}>
-      {piece("face", [0, 27.62, 0], [9.08, 9.35, 8.6])}
-      {piece("helmet", [0, 27.62, 0], [9.96, 9.62, 9.55])}
-      {piece("chest", [0, 17.83, 0], [7.55, 10.55, 4.75])}
-      {piece("belt", [0, 13.32, 0], [8.23, 1.94, 5.45])}
-      {["left", "right"].map((side, i) => {
-        const sign = i ? 1 : -1;
-        return (
-          <group key={side}>
+      <group name="torso" ref={torso} position={[0, 12.65, 0]}>
+        <group name="neck" ref={neck} position={[0, 10.5, 0]}>
+          {piece("face", [0, 4.47, 0], [9.08, 9.35, 8.6])}
+          {piece("helmet", [0, 4.47, 0], [9.96, 9.62, 9.55])}
+        </group>
+        {piece("chest", [0, 5.18, 0], [7.55, 10.55, 4.75])}
+        {piece("belt", [0, 0.67, 0], [8.23, 1.94, 5.45])}
+        {["left", "right"].map((side, i) => {
+          const sign = i ? 1 : -1;
+          return (
             <group
+              key={side}
               name={side + "-arm"}
-              position={[sign * 5.55, 24.15, 0]}
+              position={[sign * 5.55, 11.5, 0]}
               ref={(node) => {
                 limbs.current[i] = node;
               }}
@@ -123,7 +126,7 @@ export default function ExplorerAvatar({ limbs }) {
                 <group position={[0, -6.14, 0]} rotation={[i ? 0.76 : 0.04, 0, 0]}>
                   {piece(side + "Hand", [0, -2.87, 0], [3.48, 5.74, 3.65])}
                   {i ? (
-                    <group position={[0, -4.72, -1.55]}>
+                    <group ref={grip} position={[0, -4.72, -1.55]}>
                       <Trident />
                     </group>
                   ) : (
@@ -137,21 +140,24 @@ export default function ExplorerAvatar({ limbs }) {
                 </group>
               </group>
             </group>
-            <group
-              name={side + "-leg"}
-              position={[sign * 2.23, 12.65, 0]}
-              ref={(node) => {
-                limbs.current[i + 2] = node;
-              }}
-            >
-              {piece(side + "Thigh", [0, -2.73, 0], [4.19, 5.46, 4.13])}
-              {piece(side + "Boot", [0, -9.04, -0.12], [4.38, 7.2, 4.6])}
-              {piece(side + "Cuff", [0, -6.06, -0.1], [4.78, 1.29, 5.03])}
-              {piece(side + "Sole", [0, -11.7, -0.35], [4.65, 1.86, 5.18])}
-            </group>
-          </group>
-        );
-      })}
+          );
+        })}
+      </group>
+      {["left", "right"].map((side, i) => (
+        <group
+          key={side}
+          name={side + "-leg"}
+          position={[(i ? 1 : -1) * 2.23, 12.65, 0]}
+          ref={(node) => {
+            limbs.current[i + 2] = node;
+          }}
+        >
+          {piece(side + "Thigh", [0, -2.73, 0], [4.19, 5.46, 4.13])}
+          {piece(side + "Boot", [0, -9.04, -0.12], [4.38, 7.2, 4.6])}
+          {piece(side + "Cuff", [0, -6.06, -0.1], [4.78, 1.29, 5.03])}
+          {piece(side + "Sole", [0, -11.7, -0.35], [4.65, 1.86, 5.18])}
+        </group>
+      ))}
     </group>
   );
 }

@@ -1021,9 +1021,12 @@
   border-color: #ffe0a0 #8b633b #8b633b #ffe0a0;
 }
 .mc-explore-start p.mc-explore-error { margin: 0 0 14px; color: #f5bd9e; }
-.mc-explore-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.mc-explore-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .mc-explore-actions button {
-  flex-grow: 1;
   min-height: 46px;
   padding: 9px 12px;
   border-radius: 0;
@@ -1041,6 +1044,7 @@
 .mc-explore-actions .mc-explore-cancel {
   background: #51463d;
   border-color: #847466 #392d25 #291f18 #766657;
+  box-shadow: inset 0 -5px #392d25;
 }
 .mc-explore-actions .mc-explore-cancel:hover { background: #665648; }
 .mc-explore-start :is(button, input):focus-visible { outline: 2px solid #e9c48d; outline-offset: 3px; }

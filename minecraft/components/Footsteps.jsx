@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { footstepSurface, stepSounds } from "../data/footsteps.js";
+
 const preferenceKey = "minecraft-music-muted";
 
 function savedMuted() {
@@ -10,7 +12,7 @@ function savedMuted() {
   }
 }
 
-const surfaces = ["snow", "wood", "hard"];
+const recordings = new Set(Object.values(stepSounds).map(sound => sound.sample));
 
 async function loadStep(context, name) {
   const response = await fetch(`${import.meta.env.BASE_URL}audio/steps/${name}.mp3`);
@@ -49,7 +51,7 @@ export default function Footsteps({ controller }) {
       audio.current ??= new Context();
       const context = audio.current;
       const cache = buffers.current;
-      for (const surface of surfaces) {
+      for (const surface of recordings) {
         for (const foot of [1, 2]) {
           const name = `${surface}-${foot}`;
           if (cache.has(name)) continue;
@@ -76,18 +78,17 @@ export default function Footsteps({ controller }) {
     controller.playStep = (x, z, landing = false) => {
       const context = audio.current;
       if (document.hidden || context?.state !== "running") return;
-      const surface = z >= 16 ? "snow" : z < 1 && Math.abs(x) < 1 ? "wood" : "hard";
+      const { sample: recording, pitch, volume, cutoff } = stepSounds[footstepSurface(x, z)];
       const foot = nextFoot.current;
-      const sample = buffers.current.get(`${surface}-${foot}`);
+      const sample = buffers.current.get(`${recording}-${foot}`);
       if (!sample) return;
       nextFoot.current = 3 - foot;
-      const volume = surface === "snow" ? 0.27 : 0.42;
       if (landing) {
-        playSample(context, sample, 0.84, volume, 1250);
-        const otherFoot = buffers.current.get(`${surface}-${3 - foot}`);
-        if (otherFoot) playSample(context, otherFoot, 0.92, volume * 0.4, 1800, 0.045);
+        playSample(context, sample, pitch * 0.84, volume, cutoff * 0.4);
+        const otherFoot = buffers.current.get(`${recording}-${3 - foot}`);
+        if (otherFoot) playSample(context, otherFoot, pitch * 0.92, volume * 0.4, cutoff * 0.55, 0.045);
       } else {
-        playSample(context, sample, 0.96 + Math.random() * 0.08, volume, 3400);
+        playSample(context, sample, pitch * (0.96 + Math.random() * 0.08), volume, cutoff);
       }
     };
     window.addEventListener("keydown", activate, true);

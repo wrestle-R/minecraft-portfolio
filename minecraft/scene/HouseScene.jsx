@@ -17,7 +17,8 @@ import DisplayBoard from "./DisplayBoard";
 import WorldLighting from "./WorldLighting";
 import useDaylight from "./useDaylight";
 import CameraRig from "../controls/CameraRig";
-import portfolio, { preview } from "../data/content";
+import Exhibit from "./Exhibit";
+import portfolio from "../data/content";
 
 function House({ onProgress }) {
   const { scene } = useLoader(GLTFLoader, houseUrl, undefined, onProgress);
@@ -156,7 +157,7 @@ export default function HouseScene({
   onReady,
   onProgress,
   onFailure,
-  openPanel,
+  onExhibit,
   presentation = false,
 }) {
   const { period, preset } = useDaylight();
@@ -198,49 +199,12 @@ export default function HouseScene({
         kind={presentation ? "lost" : "entrance"}
         title={presentation ? "WORLD NOT FOUND" : "RUSSEL DANIEL PAUL"}
         caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
-        onClick={presentation ? undefined : () => openPanel("about")}
       />
       {!presentation && portfolio.projects.map((p, i) => (
-        <DisplayBoard
-          controller={controller}
-          key={p.id}
-          position={[-5.7, 2.5, -5 - i * 5]}
-          rotation={[0, Math.PI / 2, 0]}
-          title={p.name}
-          caption={`0${i + 1} / SELECTED WORK`}
-          image={preview(p, "dark")}
-          onClick={() => openPanel(`project-${p.id}`)}
-        />
+        <Exhibit key={p.id} entry={p} index={i} />
       ))}
-      {/* Keep the final frame clear of the end pier (z = -27). */}
-      <group position={[5.63, 1.32, -15]}>
-        <mesh position={[0, 0, -5]}>
-          <boxGeometry args={[0.075, 0.12, 10]} />
-          <meshBasicMaterial color="#d8b776" toneMapped={false} />
-        </mesh>
-        {[0, -5, -10].map((z, index) => (
-          <group key={z} position={[0, 0, z]}>
-            <mesh position={[0, 0.25, 0]}><boxGeometry args={[0.075, 0.5, 0.075]} /><meshBasicMaterial color="#d8b776" toneMapped={false} /></mesh>
-            <mesh><boxGeometry args={[0.12, 0.34, 0.34]} /><meshBasicMaterial color="#f0c878" toneMapped={false} /></mesh>
-            {index < 2 && <mesh position={[0, 0, -2.5]} rotation={[-Math.PI / 2, 0, 0]}>
-              <coneGeometry args={[0.34, 0.85, 3]} /><meshBasicMaterial color="#f0c878" toneMapped={false} />
-            </mesh>}
-          </group>
-        ))}
-      </group>
       {!presentation && portfolio.experiences.map((e, i) => (
-        <DisplayBoard
-          controller={controller}
-          key={i}
-          position={[5.7, 2.6, -15 - i * 5]}
-          rotation={[0, -Math.PI / 2, 0]}
-          title={e.company}
-          logo={e.logoDark}
-          subtitle={e.role}
-          kind="experience"
-          caption={`0${i + 1} / ${e.period}`}
-          onClick={() => openPanel(e.id)}
-        />
+        <Exhibit key={e.id} entry={e} index={i} book />
       ))}
       {!presentation && <DisplayBoard
         controller={controller}
@@ -248,14 +212,13 @@ export default function HouseScene({
         kind="contact"
         title="LET’S BUILD."
         caption="Every good project starts with hello."
-        onClick={() => openPanel("contact")}
       />}
       {presentation ? <HousePreview onReady={onReady} onFailure={onFailure} /> : <CameraRig
         controller={controller}
         onChapter={onChapter}
         onReady={onReady}
         onFailure={onFailure}
-        openPanel={openPanel}
+        onExhibit={onExhibit}
       />}
     </Canvas>
   );

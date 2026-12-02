@@ -11,7 +11,7 @@ import { useTheme } from "../src/context/ThemeContext";
 import { chapters } from "./data/layout";
 import { createController } from "./controls/navigation";
 import PortfolioContent from "./components/PortfolioContent";
-import Panel from "./components/Panel";
+import portfolio from "./data/content";
 import AmbientMusic from "./components/AmbientMusic";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
@@ -25,12 +25,17 @@ export default function MinecraftPage() {
   const [lockError, setLockError] = useState("");
   const [sensitivity, setSensitivity] = useState(1.2);
   const reloadOnRetry = useRef(false);
+  const readerHeading = useRef(null);
+  const focusReader = useRef(false);
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [chapter, setChapter] = useState(0),
     [mode, setMode] = useState("tour");
-  const [panel, setPanel] = useState(null),
+  const [exhibit, setExhibit] = useState(-1);
+  const [readerSection, setReaderSection] = useState(null);
+  const entry = (chapter === 2 ? portfolio.projects : chapter === 3 ? portfolio.experiences : [])[exhibit];
+  const
     [ready, setReady] = useState(false),
     [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -96,20 +101,6 @@ export default function MinecraftPage() {
     setError(message);
     setStaticView(true);
   }, []);
-  const openPanel = useCallback(
-    (section) => {
-      controller.keys.clear();
-      controller.drag = null;
-      controller.paused = true;
-      if (document.pointerLockElement) document.exitPointerLock();
-      setPanel(section);
-    },
-    [controller],
-  );
-  const closePanel = () => {
-    controller.paused = false;
-    setPanel(null);
-  };
   useEffect(() => {
     const title = document.title;
     document.title = "A little world · Russel Daniel Paul";
@@ -144,6 +135,19 @@ export default function MinecraftPage() {
     );
     return () => clearTimeout(timeout);
   }, [staticView, ready, attempt, failure]);
+  function readPortfolio(section) {
+    setReaderSection(typeof section === "string" ? section : null);
+    focusReader.current = true;
+    setStaticView(true);
+  }
+  useEffect(() => {
+    if (staticView && focusReader.current) {
+      const heading = document.getElementById("static-" + readerSection) || readerHeading.current;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+      focusReader.current = false;
+    }
+  }, [staticView, readerSection]);
   function changeMode(next) {
     if (next === "tour" && document.pointerLockElement) document.exitPointerLock();
     controller.keys.clear();
@@ -170,17 +174,14 @@ export default function MinecraftPage() {
       <a href={MAIN_PORTFOLIO_URL} className="mc-back">
         ← Back to portfolio
       </a>
-      <h1 className="mc-sr-only">Russel Daniel Paul’s Minecraft portfolio</h1>
-      <a
-        className="mc-reader-shortcut"
-        href="#read-portfolio"
-        onClick={(event) => {
-          event.preventDefault();
-          setStaticView(true);
-        }}
-      >
-        Read an accessible version
-      </a>
+      {!staticView && (
+        <>
+          <h1 className="mc-sr-only">Russel Daniel Paul’s Minecraft portfolio</h1>
+          <button className="mc-reader-shortcut" onClick={readPortfolio}>
+            Read an accessible version
+          </button>
+        </>
+      )}
       {staticView ? (
         <div className="mc-static" tabIndex={-1}>
           {error && (
@@ -190,7 +191,7 @@ export default function MinecraftPage() {
           )}
           <div className="mc-static-intro">
             <span className="mc-eyebrow">THE PERSON BEHIND THE BLOCKS</span>
-            <h1>
+            <h1 ref={readerHeading} tabIndex={-1}>
               Russel
               <br />
               Daniel Paul<span>.</span>
@@ -209,7 +210,7 @@ export default function MinecraftPage() {
               <span className="mc-eyebrow">
                 0{i + 1} / {section.toUpperCase()}
               </span>
-              <h2 id={`static-${section}`}>{chapters[i + 1].title}</h2>
+              <h2 tabIndex={-1} id={`static-${section}`}>{chapters[i + 1].title}</h2>
               <PortfolioContent section={section} theme={theme} />
             </section>
           ))}
@@ -229,14 +230,14 @@ export default function MinecraftPage() {
                   onReady={readyCallback}
                   onProgress={downloadCallback}
                   onFailure={failure}
-                  openPanel={openPanel}
+                  onExhibit={setExhibit}
                   theme={theme}
                 />
               </Suspense>
             </SceneBoundary>
           </div>
           {!ready && (
-            <LoadingScreen download={download} onRead={() => setStaticView(true)} />
+            <LoadingScreen download={download} onRead={readPortfolio} />
           )}
           {ready && <>
           {!mobile && <button
@@ -251,11 +252,11 @@ export default function MinecraftPage() {
           >
             {mode === "tour" ? "Explore freely" : "Back to guided path"}
           </button>}
-          {!mobile && mode === "explore" && !locked && !panel && (
+          {!mobile && mode === "explore" && !locked && (
             <div className="mc-explore-start">
               <span className="mc-eyebrow">FREE EXPLORATION</span>
               <h2>Make yourself at home.</h2>
-              <p>W A S D to walk. Move your mouse to look.<br />Aim at a board and click to read. Press Esc to return.</p>
+              <p>W A S D to walk. Move your mouse to look.<br />Press Esc to return.</p>
               <label htmlFor="mc-sensitivity">Mouse sensitivity <span>{sensitivity.toFixed(1)}</span></label>
               <input id="mc-sensitivity" type="range" min="0.4" max="2" step="0.1" value={sensitivity}
                 onChange={(event) => { const value = Number(event.target.value); setSensitivity(value); controller.sensitivity = value / 1000; }} />
@@ -284,13 +285,18 @@ export default function MinecraftPage() {
             </ol>
           </nav>
           <div className="mc-chapter-caption">
-            <span>CHAPTER {String(chapter + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span>
-            <button onClick={() => openPanel(chapter === 0 ? "about" : chapters[chapter].id)}>
-              {chapters[chapter].title} <span aria-hidden="true">↗</span>
-            </button>
+            <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>
+            <h2>{entry?.name || entry?.company || chapters[chapter].title}</h2>
+            {entry?.period && <small>{entry.role} · {entry.period}</small>}
+            <p>{entry?.summary || (chapter === 1 ? portfolio.identity.bio : chapters[chapter].detail)}</p>
+            {entry?.github && <div className="mc-exhibit-links">
+              <a href={entry.url} target="_blank" rel="noreferrer">{entry.primaryLabel || "Live demo"} ↗</a>
+              <a href={entry.github} target="_blank" rel="noreferrer">Source code ↗</a>
+            </div>}
+            {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>
           <p className="mc-gesture-hint">
-            <span aria-hidden="true">↓</span> {mobile ? "Swipe up to follow the story" : mode === "explore" ? "W A S D to walk · Click to read · Esc to return" : "Scroll to follow the story · Drag to look"}
+            <span aria-hidden="true">↓</span> {mobile ? "Swipe up to follow the story" : mode === "explore" ? "W A S D to walk · Esc to return" : "Scroll to follow the story · Drag to look"}
           </p>
           <AmbientMusic />
           <span className="mc-sr-only" aria-live="polite">
@@ -299,7 +305,6 @@ export default function MinecraftPage() {
           </>}
         </>
       )}
-      {panel && <Panel section={panel} theme={theme} onClose={closePanel} />}
     </main>
   );
 }

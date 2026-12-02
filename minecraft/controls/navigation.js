@@ -3,6 +3,10 @@ export function floorAt(x, z) {
   const r = HOUSE.radius;
   if (z < HOUSE.back + r || z > 25 - r) return null;
   if (z > -28.1 && z < -25.9 && Math.abs(x) > 3.7) return null;
+  for (const center of [-5, -10, -15, -20, -25]) {
+    if (Math.abs(z - center) > 1.7 + r) continue;
+    if (Math.abs(x + 4.4) < 0.48 + r || (center <= -15 && Math.abs(x - 4.4) < 0.48 + r)) return null;
+  }
   // Timber frames and the solid side partitions between display alcoves.
   for (const front of [-2, -7, -12, -17, -22, -27]) {
     if (

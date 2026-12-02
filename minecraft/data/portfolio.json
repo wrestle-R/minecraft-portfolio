@@ -22,7 +22,8 @@
         "Vite"
       ],
       "imageLight": "multi-codex_preview_light.png",
-      "imageDark": "multi-codex_preview_dark.png"
+      "imageDark": "multi-codex_preview_dark.png",
+      "summary": "Launch separate Codex accounts in their own VS Code windows."
     },
     {
       "id": 2,
@@ -37,7 +38,8 @@
         "Cloudflare Workers"
       ],
       "imageLight": "Varte_preview_light.png",
-      "imageDark": "Varte_preview_dark.png"
+      "imageDark": "Varte_preview_dark.png",
+      "summary": "Manage environment variables from a web dashboard or the command line."
     },
     {
       "id": 3,
@@ -51,7 +53,8 @@
         "CSS"
       ],
       "imageLight": "Bible_Wordle_preview_light.png",
-      "imageDark": "Bible_Wordle_preview_dark.png"
+      "imageDark": "Bible_Wordle_preview_dark.png",
+      "summary": "Guess scripture-based words in a biblical take on Wordle."
     },
     {
       "id": 4,
@@ -66,7 +69,8 @@
         "Vite"
       ],
       "imageLight": "ASOIAF_preview_light.png",
-      "imageDark": "ASOIAF_preview_dark.png"
+      "imageDark": "ASOIAF_preview_dark.png",
+      "summary": "Trace character journeys across Westeros, season by season."
     },
     {
       "id": 5,
@@ -84,7 +88,8 @@
         "SQLite"
       ],
       "imageLight": "HyprTrack_preview_light.png",
-      "imageDark": "HyprTrack_preview_dark.png"
+      "imageDark": "HyprTrack_preview_dark.png",
+      "summary": "Track Hyprland app usage locally and see where your focus goes."
     }
   ],
   "experiences": [
@@ -104,7 +109,8 @@
       ],
       "id": "experience-1",
       "logo": "/Techstack/technode_white_bg.png",
-      "logoDark": "/Techstack/technode_logo.png"
+      "logoDark": "/Techstack/technode_logo.png",
+      "summary": "Rebuilt the company website and improved its real-time IoT dashboard."
     },
     {
       "company": "NetstellarIOT Solutions",
@@ -120,7 +126,8 @@
       ],
       "id": "experience-2",
       "logo": "/Techstack/netstellar-iot-light.svg",
-      "logoDark": "/Techstack/netstellar-iot-dark.svg"
+      "logoDark": "/Techstack/netstellar-iot-dark.svg",
+      "summary": "Raised ingestion from 1,600 to 10,000 requests per minute with a processing queue."
     },
     {
       "company": "Technode",
@@ -138,7 +145,8 @@
       ],
       "id": "experience-3",
       "logo": "/Techstack/technode_white_bg.png",
-      "logoDark": "/Techstack/technode_logo.png"
+      "logoDark": "/Techstack/technode_logo.png",
+      "summary": "Shipped an MQTT device dashboard using Next.js and Docker."
     }
   ],
   "skills": [

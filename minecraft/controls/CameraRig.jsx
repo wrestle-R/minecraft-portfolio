@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Euler, Quaternion, Vector3, Raycaster } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
 import { floorAt, moveWalker } from "./navigation";
 
@@ -9,9 +9,9 @@ export default function CameraRig({
   onChapter,
   onReady,
   onFailure,
-  openPanel,
+  onExhibit,
 }) {
-  const { camera, gl, size, scene } = useThree();
+  const { camera, gl, size } = useThree();
   useEffect(() => {
     camera.fov = size.width < 700 ? 73 : 58;
     camera.updateProjectionMatrix();
@@ -23,6 +23,7 @@ export default function CameraRig({
     offset: new Quaternion(),
     euler: new Euler(0, 0, 0, "YXZ"),
     chapter: -1,
+    exhibit: -1,
     mode: "tour",
     frames: 0,
   });
@@ -31,7 +32,7 @@ export default function CameraRig({
       host = canvas.parentElement;
     canvas.setAttribute(
       "aria-label",
-      "Interactive Minecraft house. Scroll to tour and drag to look; in Explore, move your mouse to look, or use Page Up and Page Down. Enter opens chapter details.",
+      "Interactive Minecraft house. Scroll to tour and drag to look; in Explore, move your mouse to look, or use Page Up and Page Down.",
     );
     canvas.tabIndex = 0;
     const look = (dx, dy) => {
@@ -98,15 +99,6 @@ export default function CameraRig({
       if (document.pointerLockElement === canvas && controller.mode === "explore" && !controller.paused)
         look(event.movementX, event.movementY);
     };
-    const raycaster = new Raycaster();
-    const activate = () => {
-      raycaster.setFromCamera({ x: 0, y: 0 }, camera);
-      const hit = raycaster.intersectObjects(scene.children, true)[0];
-      hit?.object.userData.onActivate?.();
-    };
-    const lockedClick = (event) => {
-      if (event.button === 0 && controller.locked && !controller.paused) activate();
-    };
     const up = () => {
       controller.drag = null;
     };
@@ -114,12 +106,6 @@ export default function CameraRig({
       if (controller.paused || e.target !== canvas || (controller.mode === "explore" && !controller.locked)) return;
       const k = e.key.toLowerCase();
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
-      if (k === "enter") {
-        e.preventDefault();
-        if (controller.locked) activate();
-        else openPanel(chapters[Math.max(1, chapterAt(controller.progress))].id);
-        return;
-      }
       if (
         [
           "w",
@@ -168,7 +154,6 @@ export default function CameraRig({
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
     document.addEventListener("mousemove", lockedMove);
-    canvas.addEventListener("click", lockedClick);
     canvas.addEventListener("pointercancel", reset);
     canvas.addEventListener("keydown", key);
     window.addEventListener("keyup", keyup);
@@ -182,7 +167,6 @@ export default function CameraRig({
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
       document.removeEventListener("mousemove", lockedMove);
-      canvas.removeEventListener("click", lockedClick);
       canvas.removeEventListener("pointercancel", reset);
       canvas.removeEventListener("keydown", key);
       window.removeEventListener("keyup", keyup);
@@ -190,7 +174,7 @@ export default function CameraRig({
       document.removeEventListener("visibilitychange", reset);
       canvas.removeEventListener("webglcontextlost", lost);
     };
-  }, [camera, gl, scene, controller, onFailure, openPanel]);
+  }, [gl, controller, onFailure]);
   useFrame((state, delta) => {
     const s = scratch.current,
       c = controller;
@@ -253,6 +237,12 @@ export default function CameraRig({
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
     }
     const chapter = chapterAt(c.progress);
+    const exhibit = chapter === 2 ? Math.min(4, Math.max(0, Math.round((-camera.position.z - 5) / 5))) :
+      chapter === 3 ? Math.min(2, Math.max(0, Math.round((-camera.position.z - 15) / 5))) : -1;
+    if (s.exhibit !== exhibit) {
+      s.exhibit = exhibit;
+      onExhibit(exhibit);
+    }
     if (s.chapter !== chapter) {
       s.chapter = chapter;
       onChapter(chapter);

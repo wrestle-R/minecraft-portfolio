@@ -171,9 +171,6 @@ export default function MinecraftPage() {
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
       data-minecraft-theme={theme}
     >
-      <a href={MAIN_PORTFOLIO_URL} className="mc-back">
-        ← Back to portfolio
-      </a>
       {!staticView && (
         <>
           <h1 className="mc-sr-only">Russel Daniel Paul’s Minecraft portfolio</h1>
@@ -265,25 +262,6 @@ export default function MinecraftPage() {
             </div>
           )}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
-          <nav className="mc-journey" aria-label="Portfolio timeline">
-            <ol>
-              {chapters.map((stop, index) => (
-                <li key={stop.id} className={index <= chapter ? "is-reached" : ""}>
-                  <button aria-current={chapter === index ? "step" : undefined}
-                    onClick={() => {
-                      changeMode("tour");
-                      controller.target = stop.progress;
-                      controller.saved = stop.progress;
-                      controller.yaw = 0;
-                      controller.pitch = 0;
-                    }}>
-                    <span className="mc-journey-dot">{String(index + 1).padStart(2, "0")}</span>
-                    <span>{stop.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
           <div className="mc-chapter-caption">
             <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>
             <h2>{entry?.name || entry?.company || chapters[chapter].title}</h2>

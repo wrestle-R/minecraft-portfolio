@@ -55,7 +55,6 @@
   font: inherit;
   color: inherit;
 }
-.mc-back,
 .mc-explore-toggle,
 .mc-music,
 .mc-touch-controls > button {
@@ -71,10 +70,6 @@
   min-height: 44px;
   padding: 12px 16px;
   backdrop-filter: blur(8px);
-}
-.mc-back {
-  top: max(20px, env(safe-area-inset-top));
-  left: 24px;
 }
 .mc-explore-toggle {
   bottom: max(20px, env(safe-area-inset-bottom));
@@ -92,7 +87,6 @@
   width: 20px;
   height: 20px;
 }
-.mc-back:hover,
 .mc-explore-toggle:hover,
 .mc-music:hover {
   background: #342c20ed;
@@ -155,8 +149,8 @@
   background: var(--mc-paper);
 }
 .mc-reader-shortcut:focus {
-  top: 76px;
-  left: 24px;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(24px, env(safe-area-inset-left));
 }
 /* An in-world title screen; the backdrop is a lightweight render of this house. */
 .mc-loading {
@@ -189,12 +183,6 @@
   pointer-events: none;
   background: linear-gradient(180deg, #0914178c, #111c1d80 24%, #0d171bb8 67%, #071013ed),
     radial-gradient(ellipse at 50% 42%, transparent 5%, #07101470 85%);
-}
-.mc-root:has(.mc-loading) > .mc-back {
-  z-index: 21;
-  background: #1520205c;
-  border-color: #e6ddbb24;
-  backdrop-filter: blur(12px);
 }
 .mc-loading-content { width: min(100%, 620px); }
 .mc-loading-brand { position: relative; width: fit-content; margin: 0 auto; }
@@ -652,10 +640,6 @@
   }
 }
 @media (max-width: 700px) {
-  .mc-back {
-    left: 16px;
-    top: max(16px, env(safe-area-inset-top));
-  }
   .mc-explore-toggle {
     left: 16px;
   }
@@ -719,58 +703,6 @@
   }
 }
 
-/* The chapter rail stays visible as the visitor moves through the house. */
-.mc-journey {
-  position: absolute;
-  z-index: 15;
-  top: max(20px, env(safe-area-inset-top));
-  right: 24px;
-  padding: 12px 20px;
-  background: #201d17d9;
-  border: 1px solid #f4e5c038;
-  color: #fff4dd;
-  backdrop-filter: blur(12px);
-}
-.mc-journey ol {
-  display: flex;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  gap: 0;
-}
-.mc-journey li { position: relative; width: 82px; }
-.mc-journey li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 13px;
-  left: calc(50% + 14px);
-  width: 54px;
-  height: 1px;
-  background: #f4e5c033;
-}
-.mc-journey li:has(+ .is-reached)::after { background: #c9a96b; }
-.mc-journey button {
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #b7ad97;
-  font: 9px Monocraft, monospace;
-}
-.mc-journey-dot {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border: 1px solid #71644a;
-  font-size: 9px;
-}
-.mc-journey .is-reached .mc-journey-dot { border-color: #c9a96b; color: #eddbb2; }
-.mc-journey [aria-current] .mc-journey-dot { background: #eddbb2; color: #30291f; }
-.mc-journey [aria-current], .mc-journey button:hover { color: #fff4dd; }
 .mc-chapter-caption {
   position: absolute;
   left: 50%;
@@ -794,19 +726,8 @@
 .mc-chapter-caption button:hover { background: #413727; }
 .mc-gesture-hint { animation: none; bottom: 29px; }
 .mc-gesture-hint > span { display: inline-block; margin-right: 7px; font-size: 18px; }
-@media (max-width: 1000px) {
-  .mc-journey { padding: 10px; }
-  .mc-journey li { width: 62px; }
-  .mc-journey li:not(:last-child)::after { width: 34px; }
-}
 @media (max-width: 700px), (pointer: coarse) {
   .mc-explore-toggle, .mc-touch-controls { display: none; }
-  .mc-journey { top: max(78px, calc(env(safe-area-inset-top) + 62px)); left: 16px; right: 16px; padding: 11px 6px; }
-  .mc-journey ol { width: 100%; }
-  .mc-journey li { flex: 1; width: auto; }
-  .mc-journey li:not(:last-child)::after { width: calc(100% - 28px); }
-  .mc-journey button { font-size: 8px; }
-  .mc-journey-dot { width: 24px; height: 24px; }
   .mc-chapter-caption { bottom: 103px; }
   .mc-chapter-caption button { font-size: 12px; line-height: 1.6; }
   .mc-gesture-hint { display: block; bottom: max(32px, env(safe-area-inset-bottom)); left: 20px; transform: none; font-size: 9px; }
@@ -979,7 +900,7 @@
 .mc-explore-start input { width: 100%; margin: 15px 0 24px; accent-color: #415940; }
 .mc-explore-start .mc-primary { width: 100%; background: #283e31; border-radius: 4px; }
 .mc-crosshair { position: absolute; z-index: 16; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; color: white; font: 26px/1 monospace; text-shadow: 0 1px 2px #000; }
-.mc-pointer-locked .mc-journey, .mc-pointer-locked .mc-back, .mc-pointer-locked .mc-chapter-caption, .mc-pointer-locked .mc-explore-toggle, .mc-pointer-locked .mc-music { visibility: hidden; }
+.mc-pointer-locked .mc-chapter-caption, .mc-pointer-locked .mc-explore-toggle, .mc-pointer-locked .mc-music { visibility: hidden; }
 .mc-company-logo { display: block; max-width: 200px; max-height: 58px; object-fit: contain; object-position: left center; margin-bottom: 22px; }
 .mc-welcome-panel,
 .mc-field-panel {

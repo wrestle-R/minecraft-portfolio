@@ -29,7 +29,7 @@
       "id": 2,
       "name": "Varte",
       "description": "Secure environment-variable management system with web UI and CLI support through the npm package varte.",
-      "url": "https://vathavaran-variables.vercel.app/",
+      "url": "https://vathavaran-variable.vercel.app/",
       "github": "https://github.com/wrestle-R/Vathavaran-Variables",
       "tech": [
         "React",
@@ -43,34 +43,18 @@
     },
     {
       "id": 3,
-      "name": "Bible Wordle",
-      "description": "Biblical twist on Wordle with scripture-based words.",
-      "url": "https://biblical-wordle.vercel.app/",
-      "github": "https://github.com/wrestle-R/Bible-Wordle",
+      "name": "T3code Themes",
+      "description": "Animated themes for T3 Code, starting with fish swimming around the chat.",
+      "url": "https://t3code-themes.vercel.app/",
+      "github": "https://github.com/wrestle-R/T3code-Themes",
       "tech": [
-        "React",
-        "JavaScript",
+        "Next.js",
+        "TypeScript",
         "CSS"
       ],
-      "imageLight": "Bible_Wordle_preview_light.png",
-      "imageDark": "Bible_Wordle_preview_dark.png",
-      "summary": "Guess scripture-based words in a biblical take on Wordle."
-    },
-    {
-      "id": 4,
-      "name": "ASOIAF",
-      "description": "Interactive Map of Ice and Fire exploring the realms and character journeys of Game of Thrones, House of the Dragon, and A Knight of the Seven Kingdoms. Browse characters and trace their stories and movements season by season.",
-      "url": "https://asoiaf-rdp.vercel.app/",
-      "github": "https://github.com/wrestle-R/ASOIAF",
-      "tech": [
-        "React",
-        "JavaScript",
-        "Tailwind CSS",
-        "Vite"
-      ],
-      "imageLight": "ASOIAF_preview_light.png",
-      "imageDark": "ASOIAF_preview_dark.png",
-      "summary": "Trace character journeys across Westeros, season by season."
+      "summary": "Animated themes for T3 Code, starting with fish swimming around the chat.",
+      "imageLight": "T3code-Themes_landing_light.png",
+      "imageDark": "T3code-Themes_landing_dark.png"
     },
     {
       "id": 5,
@@ -90,6 +74,22 @@
       "imageLight": "HyprTrack_preview_light.png",
       "imageDark": "HyprTrack_preview_dark.png",
       "summary": "Track Hyprland app usage locally and see where your focus goes."
+    },
+    {
+      "id": 6,
+      "name": "LogIt",
+      "description": "Track activities, build habits, and log progress from Android widgets.",
+      "url": "https://github.com/wrestle-R/LogIt/releases/latest",
+      "github": "https://github.com/wrestle-R/LogIt",
+      "tech": [
+        "Kotlin",
+        "Android",
+        "Firebase"
+      ],
+      "summary": "Track activities, build habits, and log progress from Android widgets.",
+      "primaryLabel": "Download App",
+      "imageLight": "LogIt_preview_light.png",
+      "imageDark": "LogIt_preview_dark.png"
     }
   ],
   "experiences": [

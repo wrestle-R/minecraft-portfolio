@@ -1,3 +1,4 @@
+import { useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { CanvasTexture, SRGBColorSpace, LinearMipmapLinearFilter } from "three";
 import contactPoster from "../assets/textures/contact-snow-ink.png";
@@ -8,6 +9,7 @@ export default function DisplayBoard({
   title,
   kind = "journal",
 }) {
+  const invalidate = useThree(state => state.invalidate);
   const [map, setMap] = useState(null);
   const lost = kind === "lost";
   const entrance = kind === "entrance" || lost;
@@ -60,6 +62,7 @@ export default function DisplayBoard({
       }
       texture.needsUpdate = true;
       setMap(texture);
+      invalidate();
     }
     let picture;
     if (contact) {
@@ -81,7 +84,7 @@ export default function DisplayBoard({
         picture.onerror = null;
       }
     };
-  }, [title, entrance, contact, lost]);
+  }, [title, entrance, contact, lost, invalidate]);
   return (
     <group position={position} rotation={rotation}>
       <mesh position={[0, 0, -0.06]} castShadow receiveShadow>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLoader } from "@react-three/fiber";
+import { useLoader, useThree } from "@react-three/fiber";
 import { CanvasTexture, NearestFilter, SRGBColorSpace, TextureLoader } from "three";
 import oakUrl from "../build-guides/grand-castle-40-70x60/renders/textures/block/oak_planks.png";
 import { preview } from "../data/content";
@@ -24,6 +24,7 @@ function writeLines(ctx, text, x, y, width, leading) {
 }
 
 function Page({ entry, book }) {
+  const invalidate = useThree(state => state.invalidate);
   const [map, setMap] = useState(null);
   useEffect(() => {
     const canvas = document.createElement("canvas");
@@ -77,13 +78,14 @@ function Page({ entry, book }) {
       }
       texture.needsUpdate = true;
       setMap(texture);
+      invalidate();
     }
     img.onload = paint;
     img.src = book ? entry.logo : preview(entry, "dark");
     paint();
     document.fonts.load("32px Monocraft").then(paint);
     return () => { live = false; img.onload = null; texture.dispose(); };
-  }, [entry, book]);
+  }, [entry, book, invalidate]);
   return <mesh position={[0,0,0.105]}>
     <planeGeometry args={book ? [3.12,1.61] : [3.12,1.924]} />
     <meshBasicMaterial key={map?.uuid || "loading"} map={map} toneMapped={false} />

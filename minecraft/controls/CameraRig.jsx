@@ -15,11 +15,14 @@ export default function CameraRig({
   onFailure,
   onExhibit,
 }) {
-  const { camera, gl, size } = useThree();
+  const { camera, gl, size, invalidate } = useThree();
+  // React also updates the controls when a dialog closes or input mode changes.
+  useEffect(() => { invalidate(); });
   useEffect(() => {
     camera.fov = size.width < 700 ? 73 : 58;
     camera.updateProjectionMatrix();
-  }, [camera, size.width]);
+    invalidate();
+  }, [camera, size.width, invalidate]);
   const scratch = useRef({
     target: new Vector3(),
     position: new Vector3(),
@@ -52,7 +55,8 @@ export default function CameraRig({
     const wheel = (e) => {
       if (controller.paused) return;
       e.preventDefault();
-      if (controller.mode === "tour")
+      if (controller.mode === "tour") {
+        invalidate();
         controller.target = Math.max(
           0,
           Math.min(
@@ -67,6 +71,7 @@ export default function CameraRig({
                 (window.innerHeight * 6),
           ),
         );
+      }
     };
     const down = (e) => {
       if (controller.paused || controller.mode === "explore" || e.button > 0) return;
@@ -96,12 +101,15 @@ export default function CameraRig({
           Math.min(1, controller.target - dy / (window.innerHeight * 3)),
         );
       else look(dx, dy);
+      invalidate();
       d.x = e.clientX;
       d.y = e.clientY;
     };
     const lockedMove = (event) => {
-      if (document.pointerLockElement === canvas && controller.mode === "explore" && !controller.paused)
+      if (document.pointerLockElement === canvas && controller.mode === "explore" && !controller.paused) {
         look(event.movementX, event.movementY);
+        invalidate();
+      }
     };
     const up = () => {
       controller.drag = null;
@@ -117,6 +125,7 @@ export default function CameraRig({
       if (!jump && !lookKeys.includes(k) && (tour || !walkKeys.includes(k))) return;
       e.preventDefault();
       e.stopPropagation();
+      invalidate();
       if (!jump) {
         controller.keys.add(k);
         return;
@@ -138,6 +147,9 @@ export default function CameraRig({
         "The 3D view lost its graphics connection. Your portfolio is still available below.",
       );
     };
+    const wake = () => invalidate();
+    document.addEventListener("pointerlockchange", wake);
+    document.addEventListener("visibilitychange", wake);
     host.addEventListener("wheel", wheel, { passive: false });
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
@@ -152,6 +164,8 @@ export default function CameraRig({
     canvas.addEventListener("webglcontextlost", lost);
     return () => {
       reset();
+      document.removeEventListener("pointerlockchange", wake);
+      document.removeEventListener("visibilitychange", wake);
       host.removeEventListener("wheel", wheel);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
@@ -165,7 +179,7 @@ export default function CameraRig({
       document.removeEventListener("visibilitychange", reset);
       canvas.removeEventListener("webglcontextlost", lost);
     };
-  }, [gl, controller, onFailure]);
+  }, [gl, controller, onFailure, invalidate]);
   useFrame((state, delta) => {
     const s = scratch.current,
       c = controller;
@@ -206,6 +220,7 @@ export default function CameraRig({
     if (c.mode === "tour") {
       c.yaw = Math.max(-0.96, Math.min(0.96, c.yaw));
       c.progress += (c.target - c.progress) * alpha;
+      if (Math.abs(c.target - c.progress) < 0.0001) c.progress = c.target;
       const pose = sampleRail(c.progress);
       s.position.fromArray(pose.p);
       s.target.fromArray(pose.look);
@@ -238,8 +253,11 @@ export default function CameraRig({
       s.chapter = chapter;
       onChapter(chapter);
     }
-    if (++s.frames === 2) onReady();
-    if (s.frames % 30 === 0) {
+    s.frames++;
+    if (s.frames === 2) onReady();
+    const moving = c.keys.size > 0 || (c.mode === "tour" && c.progress !== c.target);
+    if (moving || s.frames === 1) invalidate();
+    if (!moving || s.frames % 30 === 0) {
       // Read-only diagnostics for repeatable local verification.
       gl.domElement.dataset.renderStats = JSON.stringify({
         calls: gl.info.render.calls,

@@ -137,12 +137,13 @@ function EntranceDetails({ preset }) {
   );
 }
 function HousePreview({ onReady, onFailure }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   useEffect(() => {
     camera.position.set(0, -4.35, 18.5);
     camera.lookAt(0, 4, 0);
+    invalidate();
     onReady?.();
-  }, [camera, onReady]);
+  }, [camera, onReady, invalidate]);
   useEffect(() => {
     const lost = () => onFailure?.();
     gl.domElement.addEventListener("webglcontextlost", lost);
@@ -171,7 +172,7 @@ export default function HouseScene({
     <Canvas
       shadows="soft"
       data-time-of-day={period}
-      frameloop={visible ? "always" : "never"}
+      frameloop={visible ? "demand" : "never"}
       dpr={[1, 2]}
       camera={{ position: [0, -4.35, 23], fov: 64, near: 0.08, far: 100 }}
       gl={{

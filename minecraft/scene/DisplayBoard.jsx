@@ -55,6 +55,10 @@ export default function DisplayBoard({
         ctx.fillText(lost ? "RETURN TO SPAWN" : "EXPLORE     BUILD     LEARN", w / 2, 352);
       } else if (picture) {
         ctx.drawImage(picture, 0, 0, w, h);
+        // Cover the printed workbench link with the blank paper from the sky.
+        ctx.drawImage(picture, 1100, 420, 410, 66,
+          1592 * w / picture.width, 542 * h / picture.height,
+          410 * w / picture.width, 66 * h / picture.height);
       } else {
         ctx.fillStyle = "#332d24";
         ctx.font = "100px Monocraft, monospace";

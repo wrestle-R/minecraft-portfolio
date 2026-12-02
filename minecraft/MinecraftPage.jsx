@@ -13,6 +13,7 @@ import { createController } from "./controls/navigation";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import AmbientMusic from "./components/AmbientMusic";
+import ExploreDialog from "./components/ExploreDialog";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
 import "./minecraft.css";
@@ -22,8 +23,11 @@ export default function MinecraftPage() {
   const { theme } = useTheme();
   const controller = useRef(createController()).current;
   const [locked, setLocked] = useState(false);
+  const [explorePrompt, setExplorePrompt] = useState(false);
+  const [locking, setLocking] = useState(false);
   const [lockError, setLockError] = useState("");
   const [sensitivity, setSensitivity] = useState(1.2);
+  const lockPending = useRef(false);
   const reloadOnRetry = useRef(false);
   const readerHeading = useRef(null);
   const focusReader = useRef(false);
@@ -32,8 +36,8 @@ export default function MinecraftPage() {
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [chapter, setChapter] = useState(0),
-    [mode, setMode] = useState("tour");
+  const mode = locked ? "explore" : "tour";
+  const [chapter, setChapter] = useState(0);
   const [exhibit, setExhibit] = useState(-1);
   const [readerSection, setReaderSection] = useState(null);
   const entry = (chapter === 2 ? portfolio.projects : chapter === 3 ? portfolio.experiences : [])[exhibit];
@@ -51,50 +55,68 @@ export default function MinecraftPage() {
     const update = () => {
       setMobile(query.matches);
       if (query.matches) {
+        lockPending.current = false;
         if (document.pointerLockElement) document.exitPointerLock();
+        setExplorePrompt(false);
+        setLocking(false);
+        controller.paused = false;
         controller.mode = "tour";
         controller.lookTouch = false;
         controller.keys.clear();
         controller.drag = null;
-        setMode("tour");
       }
     };
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, [controller]);
+  const handleLockFailure = useCallback(() => {
+    if (!lockPending.current) return;
+    lockPending.current = false;
+    setLocking(false);
+    setLockError("Couldn’t capture your mouse. Try again or stay on the guided tour.");
+  }, []);
   useEffect(() => {
     const update = () => {
-      const active = !!document.pointerLockElement;
+      const canvas = scene.current?.querySelector("canvas");
+      const active = !!canvas && document.pointerLockElement === canvas;
+      if (!active && !controller.locked) return;
+      if (active && !lockPending.current) {
+        document.exitPointerLock();
+        return;
+      }
+      lockPending.current = false;
       controller.locked = active;
       setLocked(active);
+      setLocking(false);
+      setExplorePrompt(false);
+      controller.paused = false;
       controller.keys.clear();
       controller.drag = null;
-      if (!active) {
-        controller.mode = "tour";
-        setMode("tour");
-      }
+      controller.mode = active ? "explore" : "tour";
+      focusWorld.current = true;
     };
-    const failed = () => setLockError("Mouse capture was unavailable. Click to try again, or return to the guided path.");
     document.addEventListener("pointerlockchange", update);
-    document.addEventListener("pointerlockerror", failed);
+    document.addEventListener("pointerlockerror", handleLockFailure);
     return () => {
       document.removeEventListener("pointerlockchange", update);
-      document.removeEventListener("pointerlockerror", failed);
+      document.removeEventListener("pointerlockerror", handleLockFailure);
       if (document.pointerLockElement) document.exitPointerLock();
     };
-  }, [controller]);
+  }, [controller, handleLockFailure]);
   async function captureMouse() {
-    const canvas = document.querySelector(".mc-scene canvas");
+    if (lockPending.current) return;
+    const canvas = scene.current?.querySelector("canvas");
     setLockError("");
     if (!canvas?.requestPointerLock) {
-      setLockError("This browser does not support mouse capture. Use the guided path instead.");
+      setLockError("This browser doesn’t support mouse capture. You can still take the guided tour.");
       return;
     }
+    lockPending.current = true;
+    setLocking(true);
     try {
-      canvas.focus({ preventScroll: true });
       await canvas.requestPointerLock();
     } catch {
-      setLockError("Mouse capture was unavailable. Click to try again, or return to the guided path.");
+      handleLockFailure();
     }
   }
   const readyCallback = useCallback(() => setReady(true), []);
@@ -150,13 +172,19 @@ export default function MinecraftPage() {
       focusReader.current = false;
     }
   }, [staticView, readerSection]);
-  function changeMode(next) {
-    if (next === "tour" && document.pointerLockElement) document.exitPointerLock();
+  function openExplore() {
     controller.keys.clear();
     controller.drag = null;
-    controller.mode = next;
-    setMode(next);
+    controller.paused = true;
+    setLockError("");
+    setExplorePrompt(true);
   }
+  const closeExplore = useCallback(() => {
+    lockPending.current = false;
+    controller.paused = false;
+    setLocking(false);
+    setExplorePrompt(false);
+  }, [controller]);
   function showWorld() {
     if (reloadOnRetry.current) {
       window.location.reload();
@@ -173,7 +201,10 @@ export default function MinecraftPage() {
     if (!ready || staticView || !focusWorld.current) return;
     scene.current?.querySelector("canvas")?.focus({ preventScroll: true });
     focusWorld.current = false;
-  }, [ready, staticView]);
+  }, [ready, staticView, mode]);
+  useEffect(() => {
+    if (staticView) closeExplore();
+  }, [staticView, closeExplore]);
   return (
     <main
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
@@ -247,27 +278,23 @@ export default function MinecraftPage() {
           {ready && <>
           {!mobile && <button
             className="mc-explore-toggle"
-            onClick={() => changeMode(mode === "tour" ? "explore" : "tour")}
-            aria-pressed={mode === "explore"}
-            title={
-              mode === "tour"
-                ? "Walk freely with W A S D; move your mouse to look"
-                : "Return to your saved scroll position"
-            }
+            onClick={openExplore}
+            aria-haspopup="dialog"
           >
-            {mode === "tour" ? "Explore freely" : "Back to guided path"}
+            Explore freely
           </button>}
-          {!mobile && mode === "explore" && !locked && (
-            <div className="mc-explore-start">
-              <span className="mc-eyebrow">FREE EXPLORATION</span>
-              <h2>Make yourself at home.</h2>
-              <p>W A S D to walk. Move your mouse to look.<br />Press Esc to return.</p>
-              <label htmlFor="mc-sensitivity">Mouse sensitivity <span>{sensitivity.toFixed(1)}</span></label>
-              <input id="mc-sensitivity" type="range" min="0.4" max="2" step="0.1" value={sensitivity}
-                onChange={(event) => { const value = Number(event.target.value); setSensitivity(value); controller.sensitivity = value / 1000; }} />
-              <button className="mc-primary" onClick={captureMouse}>Click to explore</button>
-              {lockError && <p role="alert">{lockError}</p>}
-            </div>
+          {!mobile && explorePrompt && (
+            <ExploreDialog
+              sensitivity={sensitivity}
+              onSensitivity={(value) => {
+                setSensitivity(value);
+                controller.sensitivity = value / 1000;
+              }}
+              onStart={captureMouse}
+              onClose={closeExplore}
+              locking={locking}
+              error={lockError}
+            />
           )}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
           <div className="mc-chapter-caption">

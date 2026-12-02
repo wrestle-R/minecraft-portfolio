@@ -141,7 +141,14 @@ export default function CameraRig({
       if (controller.paused || e.target !== canvas) return;
       const k = e.key.toLowerCase();
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const explore = controller.mode === "explore";
+      if (e.altKey || e.metaKey) return;
+      if (explore && (k === "control" || k === "shift")) {
+        controller.keys.add(k);
+        invalidate();
+        return;
+      }
+      if (e.ctrlKey && !(explore && (walkKeys.includes(k) || k === " "))) return;
 
       if (k === "f" && controller.mode === "explore") {
         if (!e.repeat) controller.feedFish?.();
@@ -186,7 +193,9 @@ export default function CameraRig({
       controller.yaw = 0;
       controller.pitch = 0;
     };
-    const keyup = (e) => controller.keys.delete(e.key.toLowerCase());
+    const keyup = (e) => {
+      if (controller.keys.delete(e.key.toLowerCase())) invalidate();
+    };
     const lost = (e) => {
       e.preventDefault();
       onFailure(
@@ -232,6 +241,7 @@ export default function CameraRig({
     if (document.hidden || c.paused) return;
     const dt = Math.min(delta, 0.05),
       alpha = 1 - Math.exp(-7 * dt);
+    const crouching = c.mode === "explore" && c.keys.has("shift");
     const previousX = s.lastWalker.x, previousZ = s.lastWalker.z;
     const changedMode = s.mode !== c.mode;
     if (changedMode) {
@@ -283,10 +293,11 @@ export default function CameraRig({
       const length = Math.hypot(forward, side) || 1;
       forward /= length;
       side /= length;
+      const speed = crouching ? 1.25 : c.keys.has("control") ? 3.8 : 2.6;
       c.position = moveWalker(
         c.position,
-        (side * Math.cos(c.yaw) - forward * Math.sin(c.yaw)) * dt * 2.6,
-        (-forward * Math.cos(c.yaw) - side * Math.sin(c.yaw)) * dt * 2.6,
+        (side * Math.cos(c.yaw) - forward * Math.sin(c.yaw)) * dt * speed,
+        (-forward * Math.cos(c.yaw) - side * Math.sin(c.yaw)) * dt * speed,
         s.lastWalker.y - 1.65,
       );
       camera.position.fromArray(c.position);
@@ -316,6 +327,7 @@ export default function CameraRig({
       }
     }
     s.lastWalker.copy(camera.position);
+    if (crouching) camera.position.y -= 0.36;
     const chapter = chapterAt(c.progress);
     const exhibit = chapter === 2 ? Math.min(4, Math.max(0, Math.round((-camera.position.z - 5) / 5))) :
       chapter === 3 ? Math.min(2, Math.max(0, Math.round((-camera.position.z - 15) / 5))) : -1;
@@ -337,6 +349,7 @@ export default function CameraRig({
       leftLeg.rotation.x = rightArm.rotation.x = swing;
       rightLeg.rotation.x = leftArm.rotation.x = -swing;
       const eye = s.lastWalker;
+      avatar.current.scale.y = crouching ? 0.8 : 1;
       avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
       if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
       else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
@@ -353,14 +366,15 @@ export default function CameraRig({
       if (reach < 0.45) avatar.current.visible = false;
       else {
         const x = eye.x + dx * reach, z = eye.z + dz * reach;
-        const height = Math.max(floorAt(x, z) + 0.25, eye.y + 0.43 - Math.sin(c.pitch) * reach);
+        const height = Math.max(floorAt(x, z) + 0.25, camera.position.y + 0.43 - Math.sin(c.pitch) * reach);
         camera.position.set(x, z < 0 ? Math.min(4.7, height) : height, z);
-        camera.lookAt(eye.x, eye.y - 0.35, eye.z);
+        camera.lookAt(eye.x, eye.y - (crouching ? 0.71 : 0.35), eye.z);
       }
     }
     s.frames++;
     if (s.frames === 2) onReady();
-    const moving = c.keys.size > 0 || (c.mode === "tour" && c.progress !== c.target);
+    const moving = walkKeys.some(key => c.keys.has(key)) || lookKeys.some(key => c.keys.has(key))
+      || (c.mode === "tour" && c.progress !== c.target);
     if (moving || s.jumpAt !== null || s.frames === 1) invalidate();
     if (!moving || s.frames % 30 === 0) {
       // Read-only diagnostics for repeatable local verification.

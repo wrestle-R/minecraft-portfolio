@@ -141,7 +141,7 @@ export default function PortfolioContent({ section, theme }) {
           </dd>
           <dt>Explore</dt>
           <dd>
-            Choose “Explore freely” to capture the mouse. Walk with WASD, look with the mouse, and press Space to jump. Hold Space to keep jumping while you walk. Press V to switch camera views and + or - to adjust mouse sensitivity. Escape returns to the guided path. Free exploration is available on desktop. Stairs and edges keep you
+            Choose “Explore freely” to capture the mouse. Walk with WASD, look with the mouse, and press Space to jump. Hold Space to keep jumping, Ctrl to sprint, or Shift to crouch. Press V to switch camera views and + or - to adjust mouse sensitivity. Escape returns to the guided path. Free exploration is available on desktop. Stairs and edges keep you
             inside the house.
           </dd>
           <dt>Back to tour</dt>

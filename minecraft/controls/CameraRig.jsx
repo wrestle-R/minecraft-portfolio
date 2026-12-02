@@ -25,6 +25,7 @@ export default function CameraRig({
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, size.width, invalidate]);
+  const limbs = useRef([]);
   const avatar = useRef(null);
   const scratch = useRef({
     lastWalker: new Vector3(),
@@ -38,6 +39,7 @@ export default function CameraRig({
     mode: "tour",
     frames: 0,
     stride: 0,
+    walkPhase: 0,
     lastStep: 0,
     jumpAt: null,
     recentJumps: [],
@@ -305,6 +307,12 @@ export default function CameraRig({
     const thirdPerson = c.mode === "explore" && c.thirdPerson;
     avatar.current.visible = !!thirdPerson;
     if (thirdPerson) {
+      const walking = !changedMode && distance > 0.001 && s.jumpAt === null;
+      s.walkPhase = walking ? (s.walkPhase + distance * Math.PI / 0.85) % (2 * Math.PI) : 0;
+      const swing = Math.sin(s.walkPhase) * 0.62;
+      const [leftArm, rightArm, leftLeg, rightLeg] = limbs.current;
+      leftLeg.rotation.x = rightArm.rotation.x = swing;
+      rightLeg.rotation.x = leftArm.rotation.x = -swing;
       const eye = s.lastWalker;
       avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
       if (changedMode) avatar.current.rotation.y = c.yaw;
@@ -343,5 +351,5 @@ export default function CameraRig({
       });
     }
   });
-  return <group ref={avatar} visible={false}><ExplorerAvatar /></group>;
+  return <group ref={avatar} visible={false}><ExplorerAvatar limbs={limbs} /></group>;
 }

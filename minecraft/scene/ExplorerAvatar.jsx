@@ -1,37 +1,60 @@
+import { useEffect, useMemo } from "react";
+import { useLoader } from "@react-three/fiber";
+import { BoxGeometry, NearestFilter, SRGBColorSpace, TextureLoader } from "three";
+import skinUrl from "../assets/textures/explorer-skin.png";
 import VoxelBlocks from "./VoxelBlocks";
 
-// The avatar faces local -Z. Its helmet, pauldrons and boots share a cobalt palette.
-const armor = "#214da0", shade = "#182c58", edge = "#5083c6", skin = "#a96840";
-const blocks = [
-  [0, 1.44, 0, 0.45, 0.43, 0.43, skin],
-  [0, 1.68, 0, 0.50, 0.15, 0.47, armor],
-  [0, 1.53, 0.19, 0.49, 0.27, 0.11, shade],
-  [0, 1.59, -0.22, 0.49, 0.07, 0.08, edge],
-  [0, 1.33, -0.22, 0.27, 0.09, 0.025, "#5c362c"],
-  [0, 0.99, 0, 0.48, 0.47, 0.32, armor],
-  [0, 1.12, -0.17, 0.34, 0.09, 0.045, edge],
-  [0, 1.09, 0.175, 0.22, 0.14, 0.035, edge],
-  [0, 1.03, 0.19, 0.09, 0.12, 0.035, "#92c4dc"],
-  [0, 0.76, 0, 0.48, 0.10, 0.33, shade],
-  [0, 0.76, -0.17, 0.10, 0.07, 0.04, "#c0b894"],
-  ...[-1, 1].flatMap(side => [
-    [side * 0.22, 1.52, 0.03, 0.08, 0.22, 0.42, armor],
-    [side * 0.105, 1.48, -0.222, 0.085, 0.042, 0.026, "#e7e0d2"],
-    [side * 0.09, 1.48, -0.24, 0.032, 0.042, 0.018, "#29242a"],
-    [side * 0.32, 0.99, 0, 0.18, 0.43, 0.20, skin],
-    [side * 0.32, 1.15, 0, 0.24, 0.17, 0.28, edge],
-    [side * 0.32, 0.88, 0, 0.20, 0.13, 0.23, armor],
-    [side * 0.125, 0.48, 0, 0.21, 0.48, 0.24, shade],
-    [side * 0.125, 0.57, -0.12, 0.18, 0.17, 0.04, armor],
-    [side * 0.125, 0.18, -0.025, 0.23, 0.33, 0.31, armor],
-    [side * 0.125, 0.275, -0.035, 0.24, 0.06, 0.32, edge],
-  ]),
-  [-0.44, 0.92, -0.06, 0.09, 0.53, 0.33, "#9b854f"],
-  [-0.49, 0.92, -0.06, 0.035, 0.42, 0.25, "#586775"],
-  [0.37, 0.91, -0.15, 0.045, 1.07, 0.045, "#287d86"],
-  [0.37, 1.39, -0.15, 0.20, 0.045, 0.05, "#53cece"],
-  ...[-1, 0, 1].map(n => [0.37 + n * 0.08, 1.49, -0.15, 0.04, n ? 0.18 : 0.25, 0.045, "#7ce4d9"]),
+const scale = 1.8 / 32;
+const shield = [
+  [-2.3, -8, 0, 1, 8, 5, "#916e43"],
+  [-2.9, -8, 0, 0.3, 6, 4, "#617888"],
 ];
-export default function ExplorerAvatar() {
-  return <VoxelBlocks blocks={blocks} />;
+const trident = [
+  [0, -7, -2.5, 0.8, 17, 0.8, "#368988"],
+  [0, 1.5, -2.5, 4, 0.8, 0.8, "#52b7af"],
+  ...[-1.6, 0, 1.6].map(x => [x, 3, -2.5, 0.8, x ? 3 : 4, 0.8, "#93dfd1"]),
+];
+
+// Atlas faces follow BoxGeometry's +X, -X, +Y, -Y, +Z, -Z order.
+function skinBox(w, h, d, left, top) {
+  const geometry = new BoxGeometry(w, h, d);
+  const uv = geometry.attributes.uv;
+  for (const [face, width] of [d, d, w, w, w, w].entries()) {
+    const height = face === 2 || face === 3 ? d : h;
+    for (let corner = 0; corner < 4; corner++) {
+      const i = face * 4 + corner;
+      uv.setXY(i, (left + uv.getX(i) * width) / 64, 1 - (top + (1 - uv.getY(i)) * height) / 32);
+    }
+    left += width;
+  }
+  return geometry;
+}
+
+export default function ExplorerAvatar({ limbs }) {
+  const skin = useLoader(TextureLoader, skinUrl);
+  skin.magFilter = skin.minFilter = NearestFilter;
+  skin.colorSpace = SRGBColorSpace;
+  const parts = useMemo(() => [
+    skinBox(8, 8, 8, 0, 0), skinBox(8, 12, 4, 0, 8),
+    skinBox(4, 12, 4, 0, 20), skinBox(4, 12, 4, 24, 20),
+  ], []);
+  useEffect(() => () => parts.forEach(part => part.dispose()), [parts]);
+  const block = (part, y) => (
+    <mesh geometry={parts[part]} position={[0, y, 0]}>
+      <meshLambertMaterial map={skin} emissiveMap={skin} emissive="white" emissiveIntensity={0.28} />
+    </mesh>
+  );
+  return <group scale={scale}>
+    {block(0, 28)}
+    {block(1, 18)}
+    {[-1, 1].map((side, i) => <group key={side}>
+      <group name={i ? "right-arm" : "left-arm"} position={[side * 6, 24, 0]} ref={node => { limbs.current[i] = node; }}>
+        {block(2, -6)}
+        <VoxelBlocks blocks={i ? trident : shield} />
+      </group>
+      <group name={i ? "right-leg" : "left-leg"} position={[side * 2, 12, 0]} ref={node => { limbs.current[i + 2] = node; }}>
+        {block(3, -6)}
+      </group>
+    </group>)}
+  </group>;
 }

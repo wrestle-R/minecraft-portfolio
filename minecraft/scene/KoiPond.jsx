@@ -42,15 +42,19 @@ function fish(mark, tail) {
 const fishColors = [fish("#fa7634", "#343638"), fish("#f7b037", "#ef762f"), fish("#cc512d", "#544546")];
 
 const crumbs = [
-  [0, 0, 0, 0.075, 0.035, 0.055, "#e9b363"],
-  [-0.10, 0.012, 0.06, 0.048, 0.028, 0.04, "#c48444"],
-  [0.07, 0.008, -0.09, 0.052, 0.03, 0.04, "#ffe2a1"],
+  [0, 0, 0, 0.041, 0.023, 0.031, "#d59b59"],
+  [-0.065, 0.004, 0.023, 0.029, 0.016, 0.021, "#efc993"],
+  [0.04, 0, -0.052, 0.026, 0.02, 0.034, "#ba814a"],
 ];
+const tossSlots = [0, 1, 2, 3, 4];
+const flightTime = 0.27;
+const feedLifetime = 0.95;
 
 export default function KoiPond({ controller, onFeedRange }) {
   const invalidate = useThree(state => state.invalidate);
-  const bread = useRef(null);
-  const toss = useRef(null);
+  const bread = useRef([]);
+  const tosses = useRef([]);
+  const lastThrow = useRef(-Infinity);
   const inRange = useRef(false);
   const swimmers = useRef([]);
   const timer = useRef(0);
@@ -59,17 +63,21 @@ export default function KoiPond({ controller, onFeedRange }) {
   useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)");
     controller.feedFish = () => {
-      if (!inRange.current || toss.current) return;
+      const now = performance.now() / 1000;
+      if (!inRange.current || now - lastThrow.current < 0.19) return;
+      const slot = tossSlots.find(i => !tosses.current[i] || now - tosses.current[i].time >= feedLifetime);
+      if (slot === undefined) return;
+      lastThrow.current = now;
       const [x, y, z] = controller.position;
       const dx = -Math.sin(controller.yaw), dz = -Math.cos(controller.yaw);
       const reach = Math.hypot(x - pond.x, z - pond.z);
-      toss.current = {
-        time: performance.now() / 1000,
+      tosses.current[slot] = {
+        time: now,
         from: new Vector3(x - pond.x + dx * 0.3, y - 0.3, z - pond.z + dz * 0.3),
         to: new Vector3(
-          Math.max(-0.55, Math.min(0.55, x - pond.x + dx * reach)),
+          Math.max(-0.55, Math.min(0.55, x - pond.x + dx * reach + (Math.random() - 0.5) * 0.32)),
           0.565,
-          Math.max(-0.97, Math.min(0.97, z - pond.z + dz * reach)),
+          Math.max(-0.97, Math.min(0.97, z - pond.z + dz * reach + (Math.random() - 0.5) * 0.32)),
         ),
       };
       invalidate();
@@ -80,7 +88,7 @@ export default function KoiPond({ controller, onFeedRange }) {
       onFeedRange(false);
     };
   }, [controller, invalidate, onFeedRange]);
-  useFrame(({ camera, invalidate }) => {
+  useFrame(({ camera, invalidate }, delta) => {
     const now = performance.now() / 1000;
     const t = reduced.current?.matches ? 0 : now;
     const [px, , pz] = controller.position;
@@ -92,45 +100,62 @@ export default function KoiPond({ controller, onFeedRange }) {
       inRange.current = near;
       onFeedRange(near);
     }
-    const feed = toss.current;
-    const age = feed ? now - feed.time : 0;
-    bread.current.visible = !!feed && age < 2.5;
-    if (feed) {
-      const fraction = reduced.current?.matches ? 1 : Math.min(1, age / 0.55);
-      bread.current.position.lerpVectors(feed.from, feed.to, fraction);
-      bread.current.position.y += 1.5 * fraction * (1 - fraction);
-      bread.current.scale.setScalar(Math.min(1, Math.max(0, (2.5 - age) * 3)));
-      if (age > 4) toss.current = null;
+    let target = null;
+    let feeding = false;
+    for (const i of tossSlots) {
+      const feed = tosses.current[i];
+      const age = feed ? now - feed.time : Infinity;
+      const group = bread.current[i];
+      group.visible = age < feedLifetime;
+      if (!group.visible) continue;
+      feeding = true;
+      const fraction = reduced.current?.matches ? 1 : Math.min(1, age / flightTime);
+      group.position.lerpVectors(feed.from, feed.to, fraction);
+      group.position.y += 0.95 * fraction * (1 - fraction);
+      group.rotation.y = i * 2 + fraction * 0.6;
+      if (!target || feed.time < target.time) target = feed;
     }
     swimmers.current.forEach((group, i) => {
       const angle = t * (0.35 + i * 0.045) + i * 2.1;
       const rx = 0.54 + i * 0.075, rz = 0.94 - i * 0.13;
-      group.position.set(rx * Math.cos(angle), 0.455 + 0.012 * i, rz * Math.sin(angle));
-      const swimYaw = Math.atan2(-rx * Math.sin(angle), rz * Math.cos(angle));
-      group.rotation.y = swimYaw;
-      if (feed) {
-        const mix = Math.min(1, Math.max(0, (age - 0.35) / 1.3), Math.max(0, (4 - age) / 1.5));
-        const offset = i * 2 * Math.PI / 3;
-        const x = feed.to.x + 0.27 * Math.cos(offset);
-        const z = feed.to.z + 0.27 * Math.sin(offset);
-        group.position.x += (x - group.position.x) * mix;
-        group.position.z += (z - group.position.z) * mix;
-        const aim = Math.atan2(feed.to.x - group.position.x, feed.to.z - group.position.z);
-        group.rotation.y += Math.atan2(Math.sin(aim - swimYaw), Math.cos(aim - swimYaw)) * mix;
+      const orbitX = rx * Math.cos(angle), orbitZ = rz * Math.sin(angle);
+      const offset = i * 2 * Math.PI / 3;
+      const x = target ? target.to.x + 0.22 * Math.cos(offset) : orbitX;
+      const z = target ? target.to.z + 0.22 * Math.sin(offset) : orbitZ;
+      const blend = 1 - Math.exp(-Math.min(delta, 1) * (target ? 6 : 2.6));
+      group.position.x += (x - group.position.x) * blend;
+      group.position.z += (z - group.position.z) * blend;
+      group.position.y = 0.455 + 0.012 * i;
+      group.rotation.y = target
+        ? Math.atan2(target.to.x - group.position.x, target.to.z - group.position.z)
+        : Math.atan2(-rx * Math.sin(angle), rz * Math.cos(angle));
+      if (target && now - target.time >= flightTime) {
+        const mouthX = group.position.x + Math.sin(group.rotation.y) * 0.23;
+        const mouthZ = group.position.z + Math.cos(group.rotation.y) * 0.23;
+        if (Math.hypot(mouthX - target.to.x, mouthZ - target.to.z) < 0.11) {
+          const slot = tosses.current.indexOf(target);
+          if (slot >= 0) {
+            tosses.current[slot] = null;
+            bread.current[slot].visible = false;
+          }
+        }
       }
     });
     const projected = direction.current.copy(center).project(camera);
-    if (timer.current || (reduced.current?.matches && !feed) || controller.paused || document.hidden ||
-        camera.position.distanceToSquared(center) > 100 || Math.abs(projected.x) > 1.15 ||
-        Math.abs(projected.y) > 1.15 || Math.abs(projected.z) > 1) return;
+    if (timer.current || (reduced.current?.matches && !feeding) || controller.paused || document.hidden ||
+        (!feeding && (camera.position.distanceToSquared(center) > 100 || Math.abs(projected.x) > 1.15 ||
+        Math.abs(projected.y) > 1.15 || Math.abs(projected.z) > 1))) return;
     timer.current = setTimeout(() => {
       timer.current = 0;
       if (!document.hidden && !controller.paused) invalidate();
-    }, feed ? 40 : 125);
+    }, feeding ? 32 : 125);
   }, 0);
   return <group position={[center.x, 0, center.z]}>
     <VoxelBlocks blocks={basin} />
-    <group name="breadcrumbs" ref={bread} visible={false}><VoxelBlocks blocks={crumbs} /></group>
+    {tossSlots.map(i => <group key={i} name={`breadcrumbs-${i}`} visible={false}
+      ref={group => { bread.current[i] = group; }}>
+      <VoxelBlocks blocks={crumbs} />
+    </group>)}
     {fishColors.map((blocks, i) =>
       <group key={i} ref={group => { swimmers.current[i] = group; }}>
         <VoxelBlocks blocks={blocks} />

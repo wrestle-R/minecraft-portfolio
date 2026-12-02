@@ -161,6 +161,7 @@ export default function HouseScene({
   onFailure,
   onExhibit,
   onJumpWarning,
+  onFeedRange,
   exploring = false,
   presentation = false,
 }) {
@@ -204,7 +205,7 @@ export default function HouseScene({
         title={presentation ? "WORLD NOT FOUND" : "RUSSEL DANIEL PAUL"}
         caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
       />
-      {!presentation && exploring && <KoiPond controller={controller} />}
+      {!presentation && exploring && <KoiPond controller={controller} onFeedRange={onFeedRange} />}
       {!presentation && portfolio.projects.map((p, i) => (
         <Exhibit key={p.id} entry={p} index={i} />
       ))}

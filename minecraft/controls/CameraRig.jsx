@@ -9,9 +9,10 @@ const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
 const chapterKeys = ["pageup", "pagedown", "home", "end"];
 
-function startJump(state, onJumpWarning) {
+function startJump(state, onJumpWarning, eyeY) {
   const now = performance.now();
   state.jumpAt = now;
+  state.jumpEye = eyeY;
   state.recentJumps = state.recentJumps.filter(time => now - time < 6000);
   state.recentJumps.push(now);
   if (state.recentJumps.length >= 5 && now >= state.nextWarning) {
@@ -142,6 +143,10 @@ export default function CameraRig({
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
+      if (k === "f" && controller.mode === "explore") {
+        if (!e.repeat) controller.feedFish?.();
+        return;
+      }
       if (controller.mode === "explore" && ["v", "-", "=", "+"].includes(k)) {
         e.preventDefault();
         if (k === "v") {
@@ -157,7 +162,7 @@ export default function CameraRig({
       if (k === " ") {
         e.preventDefault();
         controller.keys.add(k);
-        if (!e.repeat && scratch.current.jumpAt === null) startJump(scratch.current, onJumpWarning);
+        if (!e.repeat && scratch.current.jumpAt === null) startJump(scratch.current, onJumpWarning, controller.position[1]);
         invalidate();
         return;
       }
@@ -282,6 +287,7 @@ export default function CameraRig({
         c.position,
         (side * Math.cos(c.yaw) - forward * Math.sin(c.yaw)) * dt * 2.6,
         (-forward * Math.cos(c.yaw) - side * Math.sin(c.yaw)) * dt * 2.6,
+        s.lastWalker.y - 1.65,
       );
       camera.position.fromArray(c.position);
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
@@ -289,13 +295,14 @@ export default function CameraRig({
     if (s.jumpAt !== null) {
       const elapsed = (performance.now() - s.jumpAt) / 1000;
       const height = elapsed * (5 - 8 * elapsed);
-      if (elapsed >= 0.625) {
+      const landingHeight = c.mode === "explore" ? camera.position.y - s.jumpEye : 0;
+      if (elapsed >= 0.3125 && height <= landingHeight) {
         s.jumpAt = null;
         c.playStep?.(camera.position.x, camera.position.z, true);
         s.stride = 0;
         s.lastStep = performance.now();
-        if (c.keys.has(" ")) startJump(s, onJumpWarning);
-      } else camera.position.y += height;
+        if (c.keys.has(" ")) startJump(s, onJumpWarning, c.position[1]);
+      } else camera.position.y = (c.mode === "explore" ? s.jumpEye : camera.position.y) + height;
     }
     const distance = Math.hypot(camera.position.x - previousX, camera.position.z - previousZ);
     if (changedMode || !s.frames) s.stride = 0;
@@ -331,8 +338,10 @@ export default function CameraRig({
       rightLeg.rotation.x = leftArm.rotation.x = -swing;
       const eye = s.lastWalker;
       avatar.current.position.set(eye.x, eye.y - 1.65, eye.z);
-      if (changedMode) avatar.current.rotation.y = c.yaw;
+      if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
       else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
+
+      s.wasLooking = c.yaw;
 
       // Shorten the camera arm against the same walls and exhibits as the walker.
       const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);

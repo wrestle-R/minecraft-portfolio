@@ -57,6 +57,7 @@ export default function MinecraftPage() {
   const [locked, setLocked] = useState(false);
   const [dragExplore, setDragExplore] = useState(controller.mode === "explore");
   const [resumeMouse, setResumeMouse] = useState(controller.mode === "explore");
+  const [canFeed, setCanFeed] = useState(false);
   const [jumpWarning, setJumpWarning] = useState(false);
   const warnJumper = useCallback(() => setJumpWarning(true), []);
   useEffect(() => {
@@ -318,6 +319,7 @@ export default function MinecraftPage() {
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene
+                  onFeedRange={setCanFeed}
                   exploring={mode === "explore"}
                   controller={controller}
                   onChapter={setChapter}
@@ -358,7 +360,7 @@ export default function MinecraftPage() {
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>}
           <p className="mc-gesture-hint">
-            {mode === "explore" ? (dragExplore ? (resumeMouse ? "Click to resume mouse look · " : "Drag to look · ") : "") + "WASD walk · V camera · Esc return" : <>
+            {mode === "explore" ? (dragExplore ? (resumeMouse ? "Click to resume mouse look · " : "Drag to look · ") : "") + (canFeed ? "F to throw breadcrumbs · Esc return" : "WASD walk · V camera · Esc return") : <>
               <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>
               <span className="mc-swipe-hint">Swipe up to follow the story</span>
             </>}

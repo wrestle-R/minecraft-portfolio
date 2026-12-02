@@ -1,8 +1,8 @@
 import { HOUSE } from "../data/layout.js";
+import { pond, pondFloor } from "../data/pond.js";
 export function floorAt(x, z) {
   const r = HOUSE.radius;
   if (z < HOUSE.back + r || z > 25 - r) return null;
-  if (x > 3.22 - r && x < 5.88 + r && Math.abs(z + 5.25) < 1.69 + r) return null;
   if (z > -28.1 && z < -25.9 && Math.abs(x) > 3.7) return null;
   for (const center of [-5, -10, -15, -20, -25]) {
     if (Math.abs(z - center) > 1.7 + r) continue;
@@ -18,17 +18,21 @@ export function floorAt(x, z) {
       return null;
   }
   if (z > -r && z < 3.4 + r && Math.abs(x) > 3 - r) return null;
-  if (z < 0) return Math.abs(x) < HOUSE.halfWidth - 0.7 - r ? 0 : null;
+  if (z < 0) return Math.abs(x) < HOUSE.halfWidth - 0.7 - r ? pondFloor(x, z) : null;
   if (z < 4) return Math.abs(x) < 4.5 - r ? 0 : null;
   if (z <= 16) return Math.abs(x) < 3.5 - r ? -(z - 4) / 2 : null;
   return Math.abs(x) < 7 - r ? -6 : null;
 }
-export function moveWalker(position, dx, dz) {
+export function moveWalker(position, dx, dz, feetHeight = position[1] - HOUSE.eye) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (HOUSE.radius / 2)));
   let [x, , z] = position;
+  const canStand = (x, z) => {
+    const floor = floorAt(x, z);
+    return floor !== null && (floor !== pond.rimHeight || feetHeight + 0.001 >= floor);
+  };
   for (let i = 0; i < steps; i++) {
-    if (floorAt(x + dx / steps, z) !== null) x += dx / steps;
-    if (floorAt(x, z + dz / steps) !== null) z += dz / steps;
+    if (canStand(x + dx / steps, z)) x += dx / steps;
+    if (canStand(x, z + dz / steps)) z += dz / steps;
   }
   return [x, (floorAt(x, z) ?? -6) + HOUSE.eye, z];
 }

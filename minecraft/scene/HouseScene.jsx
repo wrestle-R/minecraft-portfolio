@@ -17,6 +17,7 @@ import DisplayBoard from "./DisplayBoard";
 import WorldLighting from "./WorldLighting";
 import useDaylight from "./useDaylight";
 import CameraRig from "../controls/CameraRig";
+import KoiPond from "./KoiPond";
 import Exhibit from "./Exhibit";
 import portfolio from "../data/content";
 
@@ -201,6 +202,7 @@ export default function HouseScene({
         title={presentation ? "WORLD NOT FOUND" : "RUSSEL DANIEL PAUL"}
         caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
       />
+      {!presentation && <KoiPond controller={controller} />}
       {!presentation && portfolio.projects.map((p, i) => (
         <Exhibit key={p.id} entry={p} index={i} />
       ))}

@@ -2,6 +2,7 @@ import { HOUSE } from "../data/layout.js";
 export function floorAt(x, z) {
   const r = HOUSE.radius;
   if (z < HOUSE.back + r || z > 25 - r) return null;
+  if (x > 3.22 - r && x < 5.88 + r && Math.abs(z + 5.25) < 1.69 + r) return null;
   if (z > -28.1 && z < -25.9 && Math.abs(x) > 3.7) return null;
   for (const center of [-5, -10, -15, -20, -25]) {
     if (Math.abs(z - center) > 1.7 + r) continue;

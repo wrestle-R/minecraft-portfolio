@@ -9,6 +9,17 @@ const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
 const chapterKeys = ["pageup", "pagedown", "home", "end"];
 
+function startJump(state, onJumpWarning) {
+  const now = performance.now();
+  state.jumpAt = now;
+  state.recentJumps = state.recentJumps.filter(time => now - time < 6000);
+  state.recentJumps.push(now);
+  if (state.recentJumps.length >= 5 && now >= state.nextWarning) {
+    state.nextWarning = now + 20000;
+    onJumpWarning();
+  }
+}
+
 export default function CameraRig({
   controller,
   onChapter,
@@ -145,16 +156,8 @@ export default function CameraRig({
 
       if (k === " ") {
         e.preventDefault();
-        const s = scratch.current;
-        if (e.repeat || s.jumpAt !== null) return;
-        const now = performance.now();
-        s.jumpAt = now;
-        s.recentJumps = s.recentJumps.filter(time => now - time < 6000);
-        s.recentJumps.push(now);
-        if (s.recentJumps.length >= 5 && now >= s.nextWarning) {
-          s.nextWarning = now + 20000;
-          onJumpWarning();
-        }
+        controller.keys.add(k);
+        if (!e.repeat && scratch.current.jumpAt === null) startJump(scratch.current, onJumpWarning);
         invalidate();
         return;
       }
@@ -291,6 +294,7 @@ export default function CameraRig({
         c.playStep?.(camera.position.x, camera.position.z, true);
         s.stride = 0;
         s.lastStep = performance.now();
+        if (c.keys.has(" ")) startJump(s, onJumpWarning);
       } else camera.position.y += height;
     }
     const distance = Math.hypot(camera.position.x - previousX, camera.position.z - previousZ);

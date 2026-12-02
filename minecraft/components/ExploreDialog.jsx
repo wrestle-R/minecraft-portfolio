@@ -29,7 +29,10 @@ export default function ExploreDialog({
         onClose();
       }}
     >
-      <h2 id="mc-explore-title">Explore freely</h2>
+      <div className="mc-explore-heading">
+        <span className="mc-explore-block" aria-hidden="true" />
+        <h2 id="mc-explore-title">Explore freely</h2>
+      </div>
       <p id="mc-explore-instructions">
         Your mouse controls where you look. Press Escape to release it and return to the tour.
       </p>

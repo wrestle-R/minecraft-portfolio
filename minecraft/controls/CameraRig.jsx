@@ -4,6 +4,10 @@ import { Euler, Quaternion, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
 import { floorAt, moveWalker } from "./navigation";
 
+const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
+const walkKeys = ["w", "a", "s", "d"];
+const chapterKeys = ["pageup", "pagedown", "home", "end"];
+
 export default function CameraRig({
   controller,
   onChapter,
@@ -32,7 +36,7 @@ export default function CameraRig({
       host = canvas.parentElement;
     canvas.setAttribute(
       "aria-label",
-      "Interactive Minecraft house. Scroll to tour and drag to look; in Explore, move your mouse to look, or use Page Up and Page Down.",
+      "Interactive Minecraft house. In the guided tour, use Page Up and Page Down to change chapters and the arrow keys to look.",
     );
     canvas.tabIndex = 0;
     const look = (dx, dy) => {
@@ -106,41 +110,26 @@ export default function CameraRig({
       if (controller.paused || e.target !== canvas || (controller.mode === "explore" && !controller.locked)) return;
       const k = e.key.toLowerCase();
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
-      if (
-        [
-          "w",
-          "a",
-          "s",
-          "d",
-          "arrowleft",
-          "arrowright",
-          "arrowup",
-          "arrowdown",
-          "pageup",
-          "pagedown",
-          "home",
-          "end",
-        ].includes(k)
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+
+      const tour = controller.mode === "tour";
+      const jump = tour && chapterKeys.includes(k);
+      if (!jump && !lookKeys.includes(k) && (tour || !walkKeys.includes(k))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!jump) {
+        controller.keys.add(k);
+        return;
       }
-      controller.keys.add(k);
-      if (controller.mode === "tour") {
-        if (k === "home") controller.target = 0;
-        if (k === "end") controller.target = 1;
-        if (!e.repeat && ["pageup", "pagedown"].includes(k))
-          controller.target =
-            chapters[
-              Math.max(
-                0,
-                Math.min(
-                  chapters.length - 1,
-                  chapterAt(controller.target) + (k === "pageup" ? -1 : 1),
-                ),
-              )
-            ].progress;
-      }
+      if (e.repeat) return;
+
+      const last = chapters.length - 1;
+      let index = chapterAt(controller.target) + (k === "pageup" ? -1 : 1);
+      if (k === "home") index = 0;
+      if (k === "end") index = last;
+      controller.target = chapters[Math.max(0, Math.min(last, index))].progress;
+      controller.yaw = 0;
+      controller.pitch = 0;
     };
     const keyup = (e) => controller.keys.delete(e.key.toLowerCase());
     const lost = (e) => {
@@ -156,6 +145,7 @@ export default function CameraRig({
     document.addEventListener("mousemove", lockedMove);
     canvas.addEventListener("pointercancel", reset);
     canvas.addEventListener("keydown", key);
+    canvas.addEventListener("blur", reset);
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", reset);
     document.addEventListener("visibilitychange", reset);
@@ -169,6 +159,7 @@ export default function CameraRig({
       document.removeEventListener("mousemove", lockedMove);
       canvas.removeEventListener("pointercancel", reset);
       canvas.removeEventListener("keydown", key);
+      canvas.removeEventListener("blur", reset);
       window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", reset);
       document.removeEventListener("visibilitychange", reset);

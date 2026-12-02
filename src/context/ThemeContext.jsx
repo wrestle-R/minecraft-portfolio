@@ -130,7 +130,7 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.repeat) return;
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       if (document.pointerLockElement) return;
       if (event.key.toLowerCase() !== 'd') return;
       if (isEditableTarget(event.target)) return;

@@ -24,9 +24,9 @@ No environment variables or API credentials are required.
 
 ## Exploring
 
-- Scroll or swipe to follow the guided house tour, or choose a chapter in the timeline.
+- Scroll or swipe to follow the guided tour. With the scene focused, use Page Up and Page Down to jump between chapters, Home and End to reach either end, and the arrow keys to look around.
 - On desktop, choose **Explore freely** to walk with W A S D and look with the mouse.
-- Open the boards to read projects, experience, and contact details.
+- Look for project frames and experience lecterns along the hall. The last stop has a link to contact details and tools.
 - Toggle the music with the speaker button. Press D to switch the theme.
 - Choose **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
 

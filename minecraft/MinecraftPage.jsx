@@ -27,6 +27,8 @@ export default function MinecraftPage() {
   const reloadOnRetry = useRef(false);
   const readerHeading = useRef(null);
   const focusReader = useRef(false);
+  const focusWorld = useRef(false);
+  const scene = useRef(null);
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -160,12 +162,18 @@ export default function MinecraftPage() {
       window.location.reload();
       return;
     }
+    focusWorld.current = true;
     setError("");
     setReady(false);
     setDownload({ loaded: 0, total: 0 });
     setAttempt((a) => a + 1);
     setStaticView(false);
   }
+  useEffect(() => {
+    if (!ready || staticView || !focusWorld.current) return;
+    scene.current?.querySelector("canvas")?.focus({ preventScroll: true });
+    focusWorld.current = false;
+  }, [ready, staticView]);
   return (
     <main
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
@@ -218,7 +226,7 @@ export default function MinecraftPage() {
         </div>
       ) : (
         <>
-          <div className="mc-scene" data-mode={mode}>
+          <div ref={scene} className="mc-scene" data-mode={mode} inert={!ready}>
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene

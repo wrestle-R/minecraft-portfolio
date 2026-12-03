@@ -1,92 +1,77 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry, Vector3 } from "three";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector3 } from "three";
+import footballPhoto from "../assets/textures/interests/football.webp";
 import { floorAt } from "../controls/navigation";
+import VoxelBlocks from "./VoxelBlocks";
 
 const radius = 0.215;
-const home = [4.42, radius, -10.98];
+const standHeight = 0.27;
+const home = [4.23, radius + standHeight, -10.84];
+const kickContactMs = 170;
+const stand = [
+  [0, 0.035, 0, 0.62, 0.07, 0.59, "#38342e"],
+  [0, 0.123, 0, 0.4, 0.12, 0.39, "#78533a"],
+  [0, 0.202, 0, 0.52, 0.052, 0.5, "#a37d4d"],
+  [0, 0.233, 0, 0.43, 0.074, 0.41, "#393330"],
+  [0, 0.092, 0.249, 0.29, 0.06, 0.016, "#b58b55"],
+];
 const up = new Vector3(0, 1, 0);
 
-function makePanels() {
-  const ico = new IcosahedronGeometry(1);
-  const source = ico.attributes.position;
-  const vertices = new Map();
-  const faces = [];
-  const panelPoint = (a, b) =>
-    a
-      .clone()
-      .lerp(b, 1 / 3)
-      .normalize();
-  for (let i = 0; i < source.count; i += 3) {
-    const sides = [0, 1, 2].map((n) => new Vector3().fromBufferAttribute(source, i + n));
-    const hexagon = [];
-    sides.forEach((a, n) => {
-      const b = sides[(n + 1) % 3];
-      const point = panelPoint(a, b);
-      hexagon.push(point, panelPoint(b, a));
-      const key = a
-        .toArray()
-        .map((value) => value.toFixed(4))
-        .join();
-      if (!vertices.has(key)) vertices.set(key, { normal: a, points: new Map() });
-      vertices.get(key).points.set(
-        point
-          .toArray()
-          .map((value) => value.toFixed(4))
-          .join(),
-        point,
-      );
-    });
-    faces.push([hexagon, i % 21 === 0 ? "#d18a54" : "#e4ddd0"]);
-  }
-  ico.dispose();
-  for (const { normal, points } of vertices.values()) {
-    const boundary = [...points.values()];
-    const xAxis = boundary[0].clone().projectOnPlane(normal).normalize();
-    const yAxis = normal.clone().cross(xAxis);
-    const angle = (point) => Math.atan2(point.dot(yAxis), point.dot(xAxis));
-    faces.push([boundary.sort((a, b) => angle(a) - angle(b)), "#21374d"]);
-  }
-  const position = [],
-    normals = [],
-    colors = [];
-  for (const [boundary, tint] of faces) {
-    const center = boundary.reduce((sum, v) => sum.add(v), new Vector3()).normalize();
-    const color = new Color(tint);
-    const rim = boundary.map((p) => p.clone().lerp(center, 0.046).normalize());
-    for (let i = 0; i < rim.length; i++) {
-      const a = rim[i],
-        b = rim[(i + 1) % rim.length];
-      const ordered = a.clone().cross(b).dot(center) >= 0 ? [a, b] : [b, a];
-      for (const point of [center, ...ordered]) {
-        normals.push(point.x, point.y, point.z);
-        position.push(point.x * radius, point.y * radius, point.z * radius);
-        colors.push(color.r, color.g, color.b);
-      }
+function wrapFootball(image) {
+  // Sample the supplied front view onto both hemispheres so the design stays on the ball as it rolls.
+  const sample = document.createElement("canvas");
+  sample.width = image.width;
+  sample.height = image.height;
+  const source = sample.getContext("2d", { willReadFrequently: true });
+  source.drawImage(image, 0, 0);
+  const pixels = source.getImageData(0, 0, sample.width, sample.height).data;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const frame = ctx.createImageData(canvas.width, canvas.height);
+  for (let y = 0; y < canvas.height; y++) {
+    const theta = ((y + 0.5) * Math.PI) / canvas.height;
+    const py = Math.round(140 - 111 * Math.cos(theta));
+    for (let x = 0; x < canvas.width; x++) {
+      const phi = ((x + 0.5) * Math.PI * 2) / canvas.width;
+      const px = Math.round(139.5 + 111 * Math.sin(theta) * Math.sin(phi));
+      const from = (py * sample.width + px) * 4,
+        to = (y * canvas.width + x) * 4;
+      frame.data[to] = pixels[from];
+      frame.data[to + 1] = pixels[from + 1];
+      frame.data[to + 2] = pixels[from + 2];
+      frame.data[to + 3] = 255;
     }
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
-  geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return geometry;
+  ctx.putImageData(frame, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
 
 export default function Football({ controller, onBallMoved }) {
   const mesh = useRef(null);
   const contact = useRef(false);
+  const queued = useRef(null);
+  const vertical = useRef(0);
   const moved = useRef(false);
   const velocity = useRef(new Vector3());
   const direction = useRef(new Vector3());
   const invalidate = useThree((state) => state.invalidate);
-  const panels = useMemo(makePanels, []);
-  useEffect(() => () => panels.dispose(), [panels]);
+  const photo = useLoader(TextureLoader, footballPhoto);
+  const skin = useMemo(() => wrapFootball(photo.image), [photo]);
+  useEffect(() => () => skin.dispose(), [skin]);
   useEffect(() => {
     controller.resetFootball = () => {
       mesh.current.position.set(...home);
       mesh.current.rotation.set(0, 0, 0);
       velocity.current.set(0, 0, 0);
       contact.current = true;
+      vertical.current = 0;
+      queued.current = null;
+      controller.ballKick = null;
       moved.current = false;
       onBallMoved(false);
       invalidate();
@@ -97,13 +82,28 @@ export default function Football({ controller, onBallMoved }) {
     };
   }, [controller, invalidate, onBallMoved]);
 
-  function kick(strength) {
-    const ball = mesh.current.position;
-    const [x, , z] = controller.position;
-    direction.current.set(ball.x - x, 0, ball.z - z).normalize();
-    velocity.current.addScaledVector(direction.current, strength).clampLength(0, 6.2);
-    invalidate();
-  }
+  useEffect(() => {
+    const kick = () => {
+      const ball = mesh.current.position;
+      const [x, y, z] = controller.position;
+      if (
+        queued.current ||
+        Math.hypot(ball.x - x, ball.z - z) > 1.55 ||
+        Math.abs(ball.y - y + 1.65) > 0.83
+      )
+        return;
+      const at = performance.now();
+      const yaw = Math.atan2(x - ball.x, z - ball.z);
+      controller.ballKick = { at, yaw };
+      queued.current = { at, yaw };
+      invalidate();
+    };
+    controller.kickFootball = kick;
+    return () => {
+      controller.kickFootball = null;
+      controller.ballKick = null;
+    };
+  }, [controller, invalidate]);
 
   useFrame(({ invalidate: redraw }, delta) => {
     if (document.hidden || controller.mode !== "explore") return;
@@ -113,9 +113,26 @@ export default function Football({ controller, onBallMoved }) {
     const [x, y, z] = controller.position;
     const close =
       Math.abs(y - 1.65 - (ball.y - radius)) < 0.65 && Math.hypot(ball.x - x, ball.z - z) < 0.63;
-    if (close && !contact.current) kick(2.5);
+    if (close && !contact.current && moved.current && !queued.current) {
+      direction.current.set(ball.x - x, 0, ball.z - z).normalize();
+      speed.addScaledVector(direction.current, 2).clampLength(0, 5.8);
+    }
     contact.current = close;
-    if (speed.lengthSq() < 0.0025) return;
+    if (queued.current) {
+      const { at, yaw } = queued.current;
+      if (performance.now() - at < kickContactMs) {
+        redraw();
+        return;
+      }
+      speed.set(-Math.sin(yaw) * 5.15, 0, -Math.cos(yaw) * 5.15);
+      vertical.current = 2.0;
+      queued.current = null;
+      if (!moved.current) {
+        moved.current = true;
+        onBallMoved(true);
+      }
+    }
+    if (!moved.current || (speed.lengthSq() < 0.0025 && !vertical.current)) return;
     const step = Math.min(delta, 0.035);
     const oldX = ball.x,
       oldZ = ball.z;
@@ -131,31 +148,31 @@ export default function Football({ controller, onBallMoved }) {
     if (canRoll(ball.x, nextZ)) ball.z = nextZ;
     else speed.z *= -0.55;
     const surface = floorAt(ball.x, ball.z) ?? floor;
-    ball.y = Math.max(surface + radius, ball.y - 4.1 * step);
+    vertical.current -= 9.8 * step;
+    ball.y += vertical.current * step;
+    if (ball.y <= surface + radius) {
+      ball.y = surface + radius;
+      vertical.current = vertical.current < -0.8 ? -vertical.current * 0.29 : 0;
+    }
     const roll = direction.current.set(ball.x - oldX, 0, ball.z - oldZ);
     const distance = roll.length();
     if (distance > 0.0001) body.rotateOnWorldAxis(roll.normalize().cross(up), -distance / radius);
-    speed.multiplyScalar(Math.exp(-1.5 * step));
-    if (!moved.current && Math.hypot(ball.x - home[0], ball.z - home[2]) > 0.15) {
-      moved.current = true;
-      onBallMoved(true);
-    }
+    speed.multiplyScalar(Math.exp((vertical.current ? -0.5 : -1.5) * step));
     redraw();
   });
 
-  function kickFromClick() {
-    const [x, , z] = controller.position;
-    if (Math.hypot(mesh.current.position.x - x, mesh.current.position.z - z) < 2.2) kick(5.1);
-  }
+  const action = { exhibitAction: () => controller.kickFootball?.() };
   return (
-    <group ref={mesh} name="rollable-football" position={home}>
-      <mesh userData={{ exhibitAction: kickFromClick }}>
-        <sphereGeometry args={[radius * 0.934, 20, 14]} />
-        <meshStandardMaterial color="#252523" roughness={0.87} />
-      </mesh>
-      <mesh geometry={panels} userData={{ exhibitAction: kickFromClick }}>
-        <meshStandardMaterial vertexColors roughness={0.63} />
-      </mesh>
-    </group>
+    <>
+      <group name="football-stand" position={[home[0], 0, home[2]]}>
+        <VoxelBlocks blocks={stand} />
+      </group>
+      <group ref={mesh} name="rollable-football" position={home}>
+        <mesh userData={action}>
+          <sphereGeometry args={[radius, 40, 28]} />
+          <meshStandardMaterial map={skin} roughness={0.63} />
+        </mesh>
+      </group>
+    </>
   );
 }

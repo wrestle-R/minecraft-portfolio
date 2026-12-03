@@ -187,6 +187,10 @@ export default function CameraRig({
         }
         return;
       }
+      if (explore && k === "k") {
+        if (!e.repeat) controller.kickFootball?.();
+        return;
+      }
       if (explore && k === "b") {
         if (!e.repeat) controller.resetFootball?.();
         return;
@@ -397,6 +401,8 @@ export default function CameraRig({
     }
     const thirdPerson = c.mode === "explore" && c.thirdPerson;
     avatar.current.visible = !!thirdPerson;
+    const kickAge = c.ballKick ? now - c.ballKick.at : Infinity;
+    const kicking = kickAge < 440;
     if (thirdPerson) {
       const walking = !changedMode && distance > 0.001 && s.jumpAt === null;
       s.walkPhase = walking ? (s.walkPhase + distance * Math.PI / 0.85) % (2 * Math.PI) : 0;
@@ -413,6 +419,17 @@ export default function CameraRig({
       rightLeg.rotation.x = -swing * (1 - bend) + 1.18 * tuck + 0.78 * bend;
       leftKnee.rotation.x = -0.99 * tuck - 1.42 * bend;
       rightKnee.rotation.x = -1.1 * tuck - 1.42 * bend;
+      if (kicking) {
+        const wind = Math.min(1, kickAge / 95);
+        const strike = Math.max(0, Math.min(1, (kickAge - 95) / 93));
+        const recovery = Math.max(0, (kickAge - 188) / 252);
+        const drive = strike * strike * (3 - 2 * strike);
+        const settle = 1 - recovery * recovery * (3 - 2 * recovery);
+        rightLeg.rotation.x = (-0.65 * wind + 1.83 * drive) * settle;
+        rightKnee.rotation.x = (-1.22 * wind + 1.05 * drive) * settle;
+        leftLeg.rotation.x *= 0.2;
+        leftKnee.rotation.x -= 0.12 * wind * settle;
+      }
       rightArm.rotation.x = armSwing + 0.43 * tuck + (crouching ? 0.2 : running ? 0.26 : 0);
       leftArm.rotation.x = -armSwing - 0.16 * tuck;
       const eye = s.lastWalker;
@@ -423,7 +440,8 @@ export default function CameraRig({
       grip.current.rotation.x = crouching ? 0.45 : 0;
 
       avatar.current.position.set(eye.x, eye.y - 1.65 - 0.17 * bend, eye.z);
-      if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
+      if (kicking) avatar.current.rotation.y = c.ballKick.yaw;
+      else if (changedMode || distance <= 0.001 && s.wasLooking !== c.yaw) avatar.current.rotation.y = c.yaw;
       else if (distance > 0.001) avatar.current.rotation.y = Math.atan2(previousX - eye.x, previousZ - eye.z);
 
       s.wasLooking = c.yaw;
@@ -447,7 +465,7 @@ export default function CameraRig({
     if (s.frames === 2) onReady();
     const moving = walkKeys.some(key => c.keys.has(key)) || lookKeys.some(key => c.keys.has(key))
       || (c.mode === "tour" && c.progress !== c.target);
-    if (moving || s.jumpAt !== null || (thirdPerson && now - s.landedAt < landingMs) || s.frames === 1) invalidate();
+    if (moving || s.jumpAt !== null || (thirdPerson && kicking) || (thirdPerson && now - s.landedAt < landingMs) || s.frames === 1) invalidate();
     if (!moving || s.frames % 30 === 0) {
       // Read-only diagnostics for repeatable local verification.
       gl.domElement.dataset.renderStats = JSON.stringify({

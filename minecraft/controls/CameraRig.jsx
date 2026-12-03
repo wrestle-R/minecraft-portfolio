@@ -168,13 +168,15 @@ export default function CameraRig({
     const key = (e) => {
       const k = e.key.toLowerCase();
       const movement = walkKeys.includes(k) || lookKeys.includes(k);
-      const modifier = k === sprintKey || k === "shift";
       const explore = controller.mode === "explore";
+      const ctrlSprint = explore && controller.fullscreenSprint && document.fullscreenElement;
+      const modifier = k === sprintKey || k === "shift" || (ctrlSprint && k === "control");
       const bodyShortcut = e.target === document.body && explore && (movement || modifier);
       if (e.defaultPrevented || controller.paused || canvas.closest("[inert]") ||
           (e.target !== canvas && !bodyShortcut)) return;
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
-      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.altKey || e.metaKey || (e.ctrlKey && !(ctrlSprint && (modifier || walkKeys.includes(k) || k === " ")))) return;
+      if (ctrlSprint && e.ctrlKey) controller.keys.add("control");
       if (explore && modifier) {
         e.preventDefault();
         controller.keys.add(k);
@@ -295,7 +297,8 @@ export default function CameraRig({
     const dt = Math.min(delta, 0.05),
       alpha = 1 - Math.exp(-7 * dt);
     const crouching = c.mode === "explore" && c.keys.has("shift");
-    const sprinting = c.mode === "explore" && !crouching && c.keys.has(sprintKey);
+    const sprinting = c.mode === "explore" && !crouching
+      && (c.keys.has(sprintKey) || (c.fullscreenSprint && c.keys.has("control")));
     const previousX = s.lastWalker.x, previousZ = s.lastWalker.z;
     const changedMode = s.mode !== c.mode;
     if (changedMode) {

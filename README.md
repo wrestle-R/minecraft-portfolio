@@ -26,6 +26,7 @@ No environment variables or API credentials are required.
 
 - On phones and tablets, swipe up to follow the guided tour. With a keyboard, Page Up and Page Down move between chapters.
 - On desktop, click the scene to capture the mouse. Use WASD to move, Space to jump, hold Q to sprint, hold Shift to crouch, and use V to change camera views. Esc releases the mouse. Face the koi pond and press F to feed the fish.
+- Choose **Fullscreen Ctrl sprint** in a browser that supports Keyboard Lock to sprint with Ctrl+W. Press Esc to leave fullscreen.
 - In the Wall of Interests alcove, click the guitar strings to play them. Click the football or press K from nearby to kick it. Press B or use **Reset ball** to bring it back.
 - Click a record sleeve or press 1–4 to select a disc. R cycles through the discs, and E plays or pauses. The four records load from the MP3 filenames in [records.js](minecraft/data/records.js).
 - At the journal lectern, click the page arrows or use `[` and `]` to flip. **Read post** opens the full article.

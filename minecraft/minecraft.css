@@ -56,6 +56,7 @@
   color: inherit;
 }
 .mc-explore-toggle,
+.mc-fullscreen-sprint,
 .mc-music,
 .mc-touch-controls > button {
   position: absolute;
@@ -75,6 +76,10 @@
   bottom: max(20px, env(safe-area-inset-bottom));
   left: 24px;
 }
+.mc-fullscreen-sprint {
+  top: max(18px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+}
 .mc-music {
   bottom: max(20px, env(safe-area-inset-bottom));
   right: 24px;
@@ -88,6 +93,7 @@
   height: 20px;
 }
 .mc-explore-toggle:hover,
+.mc-fullscreen-sprint:hover,
 .mc-music:hover {
   background: #342c20ed;
 }

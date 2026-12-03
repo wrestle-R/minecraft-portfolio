@@ -10,6 +10,7 @@ import { MAIN_PORTFOLIO_URL } from "../src/lib/domain-utils";
 import { useTheme } from "../src/context/ThemeContext";
 import { chapters } from "./data/layout";
 import { restoreVisit, saveVisit } from "./controls/visit";
+import useFullscreenSprint from "./controls/useFullscreenSprint";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import Footsteps from "./components/Footsteps";
@@ -78,11 +79,13 @@ export default function MinecraftPage() {
   const readerHeading = useRef(null);
   const focusReader = useRef(false);
   const focusWorld = useRef(desktop);
+  const root = useRef(null);
   const scene = useRef(null);
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const recordPlayer = useRecordPlayer(controller, mode === "explore" && !staticView);
+  const fullscreenSprint = useFullscreenSprint(root, scene, controller, desktop && !staticView);
   const [chapter, setChapter] = useState(0);
   const [exhibit, setExhibit] = useState(-1);
   const [readerSection, setReaderSection] = useState(null);
@@ -230,6 +233,7 @@ export default function MinecraftPage() {
   }, [staticView, controller]);
   return (
     <main
+      ref={root}
       className={`mc-root ${staticView ? "mc-is-static" : ""} ${locked ? "mc-pointer-locked" : ""}`}
       data-minecraft-theme={theme}
     >
@@ -304,6 +308,16 @@ export default function MinecraftPage() {
             <LoadingScreen download={download} onRead={readPortfolio} />
           )}
           {ready && <>
+          {desktop && !locked && fullscreenSprint.supported && (
+            <button
+              type="button"
+              className="mc-fullscreen-sprint"
+              disabled={fullscreenSprint.status === "starting"}
+              onClick={fullscreenSprint.toggle}
+            >
+              {fullscreenSprint.status === "active" ? "Exit fullscreen" : "Fullscreen Ctrl sprint"}
+            </button>
+          )}
           {desktop && !locked && <div className="mc-explore-actions">
             <button type="button" onClick={() => readPortfolio()}>Read portfolio</button>
             {ballMoved && <button type="button" onClick={() => controller.resetFootball?.()}>Reset ball</button>}
@@ -326,10 +340,14 @@ export default function MinecraftPage() {
           </div>}
           <p className="mc-gesture-hint">
             {desktop ? <>
-              {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
-              {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Press E to retry playback" :
-                "Click strings · 1–4 select record · E play/pause · K kick") : "WASD walk · Hold Q to sprint · V camera"}
-              {ballMoved && " · B reset ball"}{locked && " · Esc unlock"}
+              {fullscreenSprint.status === "unavailable" ? "Ctrl sprint unavailable · Hold Q to sprint" : <>
+                {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
+                {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Press E to retry playback" :
+                  "Click strings · 1–4 select record · E play/pause · K kick") :
+                  `WASD walk · Hold ${fullscreenSprint.status === "active" ? "Ctrl" : "Q"} to sprint · V camera`}
+                {ballMoved && " · B reset ball"}
+                {locked ? " · Esc unlock" : fullscreenSprint.status === "active" && " · Esc exit fullscreen"}
+              </>}
             </> : "Swipe up to follow the story"}
           </p>
           <Footsteps controller={controller} />

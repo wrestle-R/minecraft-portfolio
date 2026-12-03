@@ -7,7 +7,7 @@ import VoxelBlocks from "./VoxelBlocks";
 
 const radius = 0.215;
 const standHeight = 0.27;
-const home = [4.23, radius + standHeight, -10.84];
+const home = [4.23, radius + standHeight, -10.37];
 const kickContactMs = 170;
 const stand = [
   [0, 0.035, 0, 0.62, 0.07, 0.59, "#38342e"],

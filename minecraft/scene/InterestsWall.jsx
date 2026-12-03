@@ -99,17 +99,17 @@ function drawBoard(ctx, images) {
     ctx.stroke();
   });
   pin(799, 198, "#d88e51");
-  at(757, 902, -0.07, () => {
-    paper(320, 111, "#d3ba91");
+  at(587, 947, -0.035, () => {
+    paper(262, 74, "#d3ba91");
     ctx.fillStyle = "#a73e2c";
-    ctx.fillRect(-140, -42, 280, 26);
-    label("RUNNING", -23, 16, "#f5e4bf");
+    ctx.fillRect(-114, -26, 228, 23);
+    label("RUNNING", -9, 16, "#f5e4bf");
     ctx.strokeStyle = "#ac9172";
     ctx.lineWidth = 2;
-    for (const y of [0, 21, 42]) {
+    for (const y of [10, 24]) {
       ctx.beginPath();
-      ctx.moveTo(-140, y);
-      ctx.lineTo(140, y);
+      ctx.moveTo(-114, y);
+      ctx.lineTo(114, y);
       ctx.stroke();
     }
   });
@@ -123,9 +123,9 @@ function drawBoard(ctx, images) {
 
   at(458, 296, 0.14, () => sticker("headphones", 169, 161));
 
-  at(225, 443, 0.07, () => {
-    paper(239, 84, "#a77359");
-    label("Sitcom reruns", 8, 21, "#fff0d2");
+  at(122, 414, 0.07, () => {
+    paper(174, 56, "#a77359");
+    label("Sitcom reruns", 7, 17, "#fff0d2");
   });
 
   at(450, 100, -0.087, () => {

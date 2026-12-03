@@ -22,6 +22,7 @@ models.set_jar(args.jar)
 blocks = {}
 extras = []
 lamps = []
+standing_lanterns = {}
 
 def put(x, y, z, name, **props):
     blocks[(x, y, z)] = models.state(name, **props)
@@ -38,6 +39,9 @@ def detail(x, y, z, name, scale=(1,1,1), **props):
 def lantern(x, y, z, soul=False, hanging=True, size=1):
     detail(x-.5*size,y,z-.5*size,'soul_lantern' if soul else 'lantern',scale=(size,size,size),hanging=str(hanging).lower())
     lamps.append((x,y+.4*size,z,soul))
+    if not hanging:
+        # The block model spans six pixels across and eleven pixels to the handle.
+        standing_lanterns[x,z] = {'halfWidth': 3*size/16, 'height': y+11*size/16}
 
 # Snowy ravine: irregular stepped banks hug the staircase, with exposed stone.
 fill(-22,21,-8,-7,-34,29,'stone')
@@ -268,6 +272,12 @@ report={'source':'Minecraft 26.3 client block models/textures; authored house ba
         'blocks':len(blocks),'detailModels':len(extras),'materials':len(groups),
         'triangles':sum(len(g['pos'])//3 for g in groups.values()),'bytes':out.stat().st_size,
         'sha256':hashlib.sha256(out.read_bytes()).hexdigest()}
-(ROOT/'assets/models/lanterns.json').write_text(json.dumps([{'position':[x,y+.1,z],'soul':soul} for x,y,z,soul in lamps],separators=(',',':'))+'\n')
+lantern_metadata = []
+for x,y,z,soul in lamps:
+    lamp = {'position':[x,y+.1,z],'soul':soul}
+    if (x,z) in standing_lanterns:
+        lamp['floor'] = standing_lanterns[x,z]
+    lantern_metadata.append(lamp)
+(ROOT/'assets/models/lanterns.json').write_text(json.dumps(lantern_metadata,separators=(',',':'))+'\n')
 (DOCS/'house-build.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

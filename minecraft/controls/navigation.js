@@ -4,6 +4,16 @@ import { pondFloor } from "../data/pond.js";
 import lanterns from "../assets/models/lanterns.json" with { type: "json" };
 
 const standingLanterns = lanterns.filter(lantern => lantern.floor);
+const ravineAvatarClearance = 0.68;
+
+function clearsEntranceTerrain(x, z, radius) {
+  if (z < HOUSE.stairStart) return true;
+  // The baked stair treads span x=-4 to x=3, and the banks end at z=24.
+  if (z <= HOUSE.stairEnd) return x > -4 + radius && x < 3 - radius;
+  const dx = Math.max(0, 4 - Math.abs(x));
+  const dz = Math.max(0, z - 24);
+  return dx * dx + dz * dz >= radius * radius;
+}
 
 function interiorFloor(x, z) {
   for (const { position: [centerX, , centerZ], floor } of standingLanterns) {
@@ -16,7 +26,8 @@ function interiorFloor(x, z) {
 
 export function floorAt(x, z) {
   const r = HOUSE.radius;
-  if (z < HOUSE.back + r || z > 25 - r) return null;
+  if (z < HOUSE.back + r || z > 27 - r) return null;
+  if (!clearsEntranceTerrain(x, z, r)) return null;
   if (z > -28.1 && z < -25.9 && Math.abs(x) > 3.7) return null;
   for (const center of [-5, -10, -15, -20, -25]) {
     if (Math.abs(z - center) > 1.7 + r) continue;
@@ -33,9 +44,9 @@ export function floorAt(x, z) {
   }
   if (z > -r && z < 3.4 + r && Math.abs(x) > 3 - r) return null;
   if (z < 0) return Math.abs(x) < HOUSE.halfWidth - 0.7 - r ? interiorFloor(x, z) : null;
-  if (z < 4) return Math.abs(x) < 4.5 - r ? 0 : null;
-  if (z <= 16) return Math.abs(x) < 3.5 - r ? -(z - 4) / 2 : null;
-  return Math.abs(x) < 7 - r ? -6 : null;
+  if (z < HOUSE.stairStart) return Math.abs(x) < 4.5 - r ? 0 : null;
+  if (z <= HOUSE.stairEnd) return -(z - HOUSE.stairStart) / 2;
+  return Math.abs(x) < 7 - r ? HOUSE.ground : null;
 }
 
 function clearsExhibits(x, z) {
@@ -49,23 +60,32 @@ export function cameraClearsExhibits(x, y, z) {
     Math.abs(y - box[1]) < box[4] / 2 + clearance && exhibitGapSquared(x, z, box) < clearance ** 2);
 }
 
-export function positionOutsideExhibits(position) {
+function walkerFloor(x, z) {
+  if (!clearsEntranceTerrain(x, z, ravineAvatarClearance) || !clearsExhibits(x, z)) return null;
+  return floorAt(x, z);
+}
+
+export function placeWalker(position) {
   const [x, , z] = position;
-  if (clearsExhibits(x, z)) return position;
-  // All of these fixtures are in right-hand alcoves. Return old saved positions to the aisle.
-  for (let candidate = x - 0.05; candidate >= 0; candidate -= 0.05) {
-    const floor = floorAt(candidate, z);
-    if (floor !== null && clearsExhibits(candidate, z)) return [candidate, floor + HOUSE.eye, z];
+  if (walkerFloor(x, z) !== null) return position;
+  // Bring old positions inside a bank or a display back toward the center of the path.
+  const direction = Math.sign(x);
+  const start = Math.min(Math.abs(x), HOUSE.halfWidth + 3);
+  for (let offset = 0; offset < start; offset += 0.05) {
+    const candidate = direction * (start - offset);
+    const floor = walkerFloor(candidate, z);
+    if (floor !== null) return [candidate, floor + HOUSE.eye, z];
   }
-  return position;
+  const floor = walkerFloor(0, z);
+  return floor === null ? null : [0, floor + HOUSE.eye, z];
 }
 
 export function moveWalker(position, dx, dz, feetHeight = position[1] - HOUSE.eye) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (HOUSE.radius / 2)));
   let [x, , z] = position;
   const canStand = (x, z) => {
-    const floor = floorAt(x, z);
-    return floor !== null && (floor <= 0 || feetHeight + 0.001 >= floor) && clearsExhibits(x, z);
+    const floor = walkerFloor(x, z);
+    return floor !== null && (floor <= 0 || feetHeight + 0.001 >= floor);
   };
   for (let i = 0; i < steps; i++) {
     if (canStand(x + dx / steps, z)) x += dx / steps;

@@ -1,4 +1,4 @@
-import { createController, floorAt, positionOutsideExhibits } from "./navigation.js";
+import { createController, placeWalker } from "./navigation.js";
 
 const visitKey = "minecraft-world-visit-v1";
 
@@ -15,10 +15,12 @@ export function restoreVisit() {
     controller.pitch = visit.pitch;
     controller.thirdPerson = visit.thirdPerson === true;
     if (visit.mode === "explore" && window.matchMedia("(any-pointer: fine)").matches
-        && Array.isArray(visit.position) && visit.position.length === 3 && visit.position.every(Number.isFinite)
-        && floorAt(visit.position[0], visit.position[2]) !== null) {
-      controller.mode = "explore";
-      controller.position = positionOutsideExhibits(visit.position);
+        && Array.isArray(visit.position) && visit.position.length === 3 && visit.position.every(Number.isFinite)) {
+      const position = placeWalker(visit.position);
+      if (position) {
+        controller.mode = "explore";
+        controller.position = position;
+      }
     }
   } catch { /* Storage can be disabled in private browsing. */ }
   return controller;

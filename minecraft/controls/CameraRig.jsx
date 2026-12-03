@@ -4,7 +4,7 @@ import { Euler, Raycaster, Vector2, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
 import { interestsWallPosition } from "../data/exhibitLayout";
 import ExplorerAvatar from "../scene/ExplorerAvatar";
-import { cameraClearsExhibits, floorAt, moveWalker, positionOutsideExhibits } from "./navigation";
+import { cameraClearsExhibits, floorAt, moveWalker, placeWalker } from "./navigation";
 
 const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
@@ -301,7 +301,7 @@ export default function CameraRig({
       c.drag = null;
       if (c.mode === "explore") {
         c.saved = c.target;
-        c.position = positionOutsideExhibits(camera.position.toArray());
+        c.position = placeWalker(camera.position.toArray()) ?? c.position;
         c.position[1] = (floorAt(c.position[0], c.position[2]) ?? 0) + 1.65;
         s.euler.setFromQuaternion(camera.quaternion, "YXZ");
         c.yaw = s.euler.y;

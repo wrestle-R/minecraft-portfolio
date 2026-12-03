@@ -187,6 +187,10 @@ export default function CameraRig({
         }
         return;
       }
+      if (explore && (k === "[" || k === "]")) {
+        if (!e.repeat) controller.flipJournal?.(k === "]" ? 1 : -1);
+        return;
+      }
       if (explore && k === "k") {
         if (!e.repeat) controller.kickFootball?.();
         return;

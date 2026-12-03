@@ -28,6 +28,7 @@ No environment variables or API credentials are required.
 - On desktop, click the scene to capture the mouse. Use WASD to move, Space to jump, Ctrl to sprint, Shift to crouch, and V to change camera views. Esc releases the mouse. Face the koi pond and press F to feed the fish.
 - In the Wall of Interests alcove, click the guitar strings to play them. Click the football or press K from nearby to kick it. Press B or use **Reset ball** to bring it back.
 - Click a record sleeve or press 1–4 to select a disc. R cycles through the discs, and E plays or pauses. The four records load from the MP3 filenames in [records.js](minecraft/data/records.js).
+- At the journal lectern, click the page arrows or use `[` and `]` to flip. **Read post** opens the full article.
 - The speaker button toggles footsteps on snow, stone, and wood.
 - Choose **Read portfolio** on desktop or **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
 

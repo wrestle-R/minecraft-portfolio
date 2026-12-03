@@ -21,6 +21,7 @@ import CameraRig from "../controls/CameraRig";
 import KoiPond from "./KoiPond";
 import InterestsWall from "./InterestsWall";
 import Football from "./Football";
+import BlogLectern from "./BlogLectern";
 import Exhibit from "./Exhibit";
 import portfolio from "../data/content";
 
@@ -213,6 +214,7 @@ export default function HouseScene({
         />
         {!presentation && exploring && <KoiPond controller={controller} onFeedRange={onFeedRange} />}
         {!presentation && exploring && <InterestsWall recordPlayer={recordPlayer} />}
+        {!presentation && exploring && <BlogLectern controller={controller} />}
         {!presentation && portfolio.projects.map((p, i) => (
           <Exhibit key={p.id} entry={p} index={i} />
         ))}

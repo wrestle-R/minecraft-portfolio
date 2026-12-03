@@ -109,7 +109,6 @@ export default function MinecraftPage() {
   }, [controller]);
   const enterDragExplore = useCallback(() => {
     controller.mode = "explore";
-    controller.keys.clear();
     focusWorld.current = true;
     setResumeMouse(false);
     setDragExplore(true);
@@ -139,7 +138,7 @@ export default function MinecraftPage() {
       setLocked(active);
 
       controller.paused = false;
-      controller.keys.clear();
+      if (!active) controller.keys.clear();
       controller.drag = null;
       const interrupted = !active && (document.hidden || !document.hasFocus() || lostFocus);
       setResumeMouse(interrupted);
@@ -159,6 +158,7 @@ export default function MinecraftPage() {
     };
   }, [controller, handleLockFailure]);
   function returnToTour() {
+    lockPending.current = false;
     if (document.pointerLockElement) document.exitPointerLock();
     controller.mode = "tour";
     controller.keys.clear();
@@ -174,7 +174,7 @@ export default function MinecraftPage() {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [dragExplore, controller]);
-  async function startExploring() {
+  const startExploring = useCallback(async () => {
     if (lockPending.current) return;
     const canvas = scene.current?.querySelector("canvas");
     lockPending.current = true;
@@ -187,7 +187,12 @@ export default function MinecraftPage() {
     } catch {
       handleLockFailure();
     }
-  }
+  }, [handleLockFailure]);
+  const startKeyboardExplore = useCallback(() => {
+    controller.keys.clear();
+    enterDragExplore();
+    void startExploring();
+  }, [controller, enterDragExplore, startExploring]);
   const readyCallback = useCallback(() => setReady(true), []);
   const failure = useCallback((message, reload = false) => {
     reloadOnRetry.current = reload;
@@ -331,7 +336,7 @@ export default function MinecraftPage() {
                   onFailure={failure}
                   onExhibit={setExhibit}
                   onJumpWarning={warnJumper}
-                  onKeyboardExplore={enterDragExplore}
+                  onKeyboardExplore={startKeyboardExplore}
                   theme={theme}
                 />
               </Suspense>

@@ -13,6 +13,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import lanterns from "../assets/models/lanterns.json";
 import houseUrl from "../assets/models/house.glb?url";
 
+import SkyClock from "../components/SkyClock";
 import DisplayBoard from "./DisplayBoard";
 import WorldLighting from "./WorldLighting";
 import useDaylight from "./useDaylight";
@@ -165,7 +166,8 @@ export default function HouseScene({
   exploring = false,
   presentation = false,
 }) {
-  const { period, preset } = useDaylight();
+  const sky = useDaylight();
+  const { period, preset } = sky;
   const [visible, setVisible] = useState(!document.hidden);
   useEffect(() => {
     const update = () => setVisible(!document.hidden);
@@ -173,60 +175,63 @@ export default function HouseScene({
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   return (
-    <Canvas
-      shadows="soft"
-      data-time-of-day={period}
-      frameloop={visible ? "demand" : "never"}
-      dpr={[1, 2]}
-      camera={{ position: [0, -4.35, 23], fov: 64, near: 0.08, far: 100 }}
-      gl={{
-        antialias: true,
-        alpha: false,
-        powerPreference: "high-performance",
-      }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.2;
-        gl.outputColorSpace = SRGBColorSpace;
-      }}
-      fallback={
-        <div className="mc-no-webgl">
-          3D isn’t available on this device. Use the accessible portfolio link.
-        </div>
-      }
-    >
-      <WorldLighting preset={preset} />
-      <House onProgress={onProgress} />
-      <EntranceDetails preset={preset} />
-      <DisplayBoard
-        controller={controller}
-        position={[0, 4.35, 4.05]}
-        kind={presentation ? "lost" : "entrance"}
-        title={presentation ? "WORLD NOT FOUND" : "RUSSEL DANIEL PAUL"}
-        caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
-      />
-      {!presentation && exploring && <KoiPond controller={controller} onFeedRange={onFeedRange} />}
-      {!presentation && portfolio.projects.map((p, i) => (
-        <Exhibit key={p.id} entry={p} index={i} />
-      ))}
-      {!presentation && portfolio.experiences.map((e, i) => (
-        <Exhibit key={e.id} entry={e} index={i} book />
-      ))}
-      {!presentation && <DisplayBoard
-        controller={controller}
-        position={[0, 2.5, -28.96]}
-        kind="contact"
-        title="LET’S BUILD."
-        caption="Every good project starts with hello."
-      />}
-      {presentation ? <HousePreview onReady={onReady} onFailure={onFailure} /> : <CameraRig
-        controller={controller}
-        onChapter={onChapter}
-        onReady={onReady}
-        onFailure={onFailure}
-        onExhibit={onExhibit}
-        onJumpWarning={onJumpWarning}
-      />}
-    </Canvas>
+    <>
+      <Canvas
+        shadows="soft"
+        data-time-of-day={period}
+        frameloop={visible ? "demand" : "never"}
+        dpr={[1, 2]}
+        camera={{ position: [0, -4.35, 23], fov: 64, near: 0.08, far: 100 }}
+        gl={{
+          antialias: true,
+          alpha: false,
+          powerPreference: "high-performance",
+        }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.2;
+          gl.outputColorSpace = SRGBColorSpace;
+        }}
+        fallback={
+          <div className="mc-no-webgl">
+            3D isn’t available on this device. Use the accessible portfolio link.
+          </div>
+        }
+      >
+        <House onProgress={onProgress} />
+        <EntranceDetails preset={preset} />
+        <DisplayBoard
+          controller={controller}
+          position={[0, 4.35, 4.05]}
+          kind={presentation ? "lost" : "entrance"}
+          title={presentation ? "WORLD NOT FOUND" : "RUSSEL DANIEL PAUL"}
+          caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
+        />
+        {!presentation && exploring && <KoiPond controller={controller} onFeedRange={onFeedRange} />}
+        {!presentation && portfolio.projects.map((p, i) => (
+          <Exhibit key={p.id} entry={p} index={i} />
+        ))}
+        {!presentation && portfolio.experiences.map((e, i) => (
+          <Exhibit key={e.id} entry={e} index={i} book />
+        ))}
+        {!presentation && <DisplayBoard
+          controller={controller}
+          position={[0, 2.5, -28.96]}
+          kind="contact"
+          title="LET’S BUILD."
+          caption="Every good project starts with hello."
+        />}
+        {presentation ? <HousePreview onReady={onReady} onFailure={onFailure} /> : <CameraRig
+          controller={controller}
+          onChapter={onChapter}
+          onReady={onReady}
+          onFailure={onFailure}
+          onExhibit={onExhibit}
+          onJumpWarning={onJumpWarning}
+        />}
+        <WorldLighting sky={sky} />
+      </Canvas>
+      {!presentation && <SkyClock sky={sky} />}
+    </>
   );
 }

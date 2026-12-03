@@ -739,7 +739,7 @@
 
 @media (max-width: 700px), (pointer: coarse) {
   .mc-explore-toggle ~ .mc-gesture-hint {
-    top: max(16px, env(safe-area-inset-top));
+    top: max(67px, calc(env(safe-area-inset-top) + 55px));
     bottom: auto;
     left: 50%;
     transform: translateX(-50%);
@@ -1071,4 +1071,45 @@
 @media (prefers-reduced-motion: no-preference) {
   .mc-jump-warning { animation: mc-warning-arrive 180ms ease-out; }
   @keyframes mc-warning-arrive { from { opacity: 0; transform: translateX(12px); } }
+}
+
+.mc-sky-clock {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 8px;
+  color: #f8e9ca;
+  background: #252019ee;
+  border: 2px solid;
+  border-color: #86694d #36291f #36291f #86694d;
+  font: 11px/1.35 Monocraft, monospace;
+}
+.mc-sky-clock time { display: block; color: #d3c1a4; font-size: 9px; }
+.mc-sky-reading { display: block; margin-bottom: 3px; }
+.mc-sky-icon {
+  width: 16px;
+  height: 16px;
+  background: #ffdc8f;
+  box-shadow: inset 3px 3px #fff0b8, inset -3px -3px #d4a454;
+}
+.mc-sky-icon[data-body="moon"] {
+  background: #c6d8ee;
+  box-shadow: inset 3px 3px #e9f1ff, inset -3px -3px #899dbe;
+  clip-path: polygon(25% 0, 69% 0, 69% 13%, 50% 13%, 50% 32%, 39% 32%, 39% 63%, 52% 63%, 52% 80%, 74% 80%, 74% 68%, 94% 68%, 94% 87%, 75% 87%, 75% 100%, 26% 100%, 26% 87%, 10% 87%, 10% 70%, 0 70%, 0 29%, 10% 29%, 10% 12%, 25% 12%);
+}
+.mc-sky-icon[data-body="star"] {
+  background: #dbe7ff;
+  box-shadow: none;
+  clip-path: polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%);
+}
+.mc-sky-clock[data-period="night"] {
+  background: #171e2beb;
+  border-color: #59657a #253042 #253042 #59657a;
+}
+@media (max-width: 700px) {
+  .mc-sky-clock { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
 }

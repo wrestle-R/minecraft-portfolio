@@ -1,58 +1,14 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { BackSide, Color } from "three";
+import CelestialSky from "./CelestialSky";
 
-export default function WorldLighting({ preset }) {
-  const sky = useRef(null);
-  useFrame(({ camera }) => {
-    if (sky.current) sky.current.position.copy(camera.position);
-  });
-  const skyUniforms = useMemo(
-    () => ({
-      zenith: { value: new Color(preset.sky) },
-      horizon: { value: new Color(preset.horizon) },
-    }),
-    [preset],
-  );
-  const stars = useMemo(() => {
-    let seed = 9126;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    const points = [];
-    for (let i = 0; i < 180; i++) {
-      const theta = random() * Math.PI * 2,
-        y = 0.15 + random() * 0.8;
-      const r = Math.sqrt(1 - y * y);
-      points.push(Math.cos(theta) * r * 82, y * 82, Math.sin(theta) * r * 82);
-    }
-    return new Float32Array(points);
-  }, []);
+export default function WorldLighting({ sky }) {
+  const { preset, sun, moon, starlight } = sky;
+  const direction = sun.altitude > -2 ? sun.direction : moon.direction;
+  const moonlight = moon.altitude > 0 ? Math.cos(moon.phaseAngle / 2) ** 2 * starlight * 0.6 : 0;
   return (
     <>
       <color attach="background" args={[preset.sky]} />
       <fog attach="fog" args={[preset.fog, 42, 100]} />
-      <mesh ref={sky} renderOrder={-1}>
-        <sphereGeometry args={[65, 24, 16]} />
-        <shaderMaterial
-          side={BackSide}
-          depthWrite={false}
-          depthTest={false}
-          uniforms={skyUniforms}
-          vertexShader={`varying vec3 direction; void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`
-            uniform vec3 zenith; uniform vec3 horizon;
-            varying vec3 direction;
-            void main(){
-              float t=smoothstep(-.1,.65,normalize(direction).y);
-              gl_FragColor=vec4(mix(horizon,zenith,t),1.);
-              #include <tonemapping_fragment>
-              #include <colorspace_fragment>
-            }`}
-
-        />
-      </mesh>
+      <CelestialSky sky={sky} />
       {/* Shallow voxel clouds: broad tops, stepped outlines, shaded undersides. */}
       {[
         [-29, 29, -22, 12, 8], [-19, 29, -26, 8, 5], [-35, 29, -15, 8, 6],
@@ -62,25 +18,14 @@ export default function WorldLighting({ preset }) {
       ].map(([x, y, z, w, d], index) => (
         <mesh key={index} position={[x, y, z]}>
           <boxGeometry args={[w, 1.1, d]} />
-          <meshStandardMaterial color={preset.stars ? "#55627c" : "#f4f3e9"} roughness={1} />
+          <meshStandardMaterial
+            color={preset.cloud}
+            emissive="#293650"
+            emissiveIntensity={starlight * 0.65}
+            roughness={1}
+          />
         </mesh>
       ))}
-      {preset.stars && (
-        <points>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[stars, 3]} />
-          </bufferGeometry>
-          <pointsMaterial
-            color="#dee9ff"
-            size={0.17}
-            transparent
-            opacity={0.8}
-            depthWrite={false}
-            fog={false}
-            toneMapped={false}
-          />
-        </points>
-      )}
       <hemisphereLight
         args={[preset.ambientSky, preset.ground, preset.ambient]}
       />
@@ -90,10 +35,10 @@ export default function WorldLighting({ preset }) {
         intensity={preset.ambient * 0.3}
       />
       <directionalLight
-        position={preset.sunPosition}
+        position={direction.map(value => value * 40)}
         color={preset.sun}
-        intensity={preset.sunPower}
-        castShadow
+        intensity={preset.sunPower || moonlight}
+        castShadow={preset.sunPower > 0.08 || moonlight > 0.08}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-19}
         shadow-camera-right={19}

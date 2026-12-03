@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Euler, Quaternion, Vector3 } from "three";
+import { Euler, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
 import ExplorerAvatar from "../scene/ExplorerAvatar";
 import { floorAt, moveWalker } from "./navigation";
@@ -49,8 +49,6 @@ export default function CameraRig({
     lastWalker: new Vector3(),
     target: new Vector3(),
     position: new Vector3(),
-    quaternion: new Quaternion(),
-    offset: new Quaternion(),
     euler: new Euler(0, 0, 0, "YXZ"),
     chapter: -1,
     exhibit: -1,
@@ -293,8 +291,12 @@ export default function CameraRig({
       s.target.fromArray(pose.look);
       camera.position.copy(s.position);
       camera.lookAt(s.target);
-      s.offset.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
-      camera.quaternion.multiply(s.offset);
+      // Yaw around the world's vertical axis so panning keeps the horizon level.
+      s.euler.setFromQuaternion(camera.quaternion, "YXZ");
+      const portraitOffset = size.width < size.height ? 0.14 * Math.max(0, 1 - c.progress / 0.2) : 0;
+      s.euler.x = Math.max(-1.5, Math.min(1.5, s.euler.x + c.pitch - portraitOffset));
+      s.euler.y += c.yaw;
+      camera.quaternion.setFromEuler(s.euler);
     } else {
       let forward = (c.keys.has("w") ? 1 : 0) - (c.keys.has("s") ? 1 : 0),
         side = (c.keys.has("d") ? 1 : 0) - (c.keys.has("a") ? 1 : 0);

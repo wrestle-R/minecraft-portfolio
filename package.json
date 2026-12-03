@@ -14,7 +14,8 @@
     "@react-three/fiber": "9.8.1",
     "three": "0.186.1",
     "lucide-react": "0.515.0",
-    "@fontsource/inter": "5.2.5"
+    "@fontsource/inter": "5.2.5",
+    "astronomy-engine": "2.1.19"
   },
   "devDependencies": {
     "tailwindcss": "4.1.6",

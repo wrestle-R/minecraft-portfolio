@@ -107,15 +107,18 @@ export default function MinecraftPage() {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, [controller]);
-  const handleLockFailure = useCallback(() => {
-    if (!lockPending.current) return;
-    lockPending.current = false;
-
+  const enterDragExplore = useCallback(() => {
     controller.mode = "explore";
+    controller.keys.clear();
     focusWorld.current = true;
     setResumeMouse(false);
     setDragExplore(true);
   }, [controller]);
+  const handleLockFailure = useCallback(() => {
+    if (!lockPending.current) return;
+    lockPending.current = false;
+    enterDragExplore();
+  }, [enterDragExplore]);
   useEffect(() => {
     let lostFocus = false;
     const blur = () => { if (controller.locked) lostFocus = true; };
@@ -328,6 +331,7 @@ export default function MinecraftPage() {
                   onFailure={failure}
                   onExhibit={setExhibit}
                   onJumpWarning={warnJumper}
+                  onKeyboardExplore={enterDragExplore}
                   theme={theme}
                 />
               </Suspense>
@@ -361,7 +365,7 @@ export default function MinecraftPage() {
           </div>}
           <p className="mc-gesture-hint">
             {mode === "explore" ? (dragExplore ? (resumeMouse ? "Click to resume mouse look · " : "Drag to look · ") : "") + (canFeed ? "F to throw breadcrumbs · Esc return" : "WASD walk · V camera · Esc return") : <>
-              <span className="mc-mouse-hint">Scroll to follow the story · Drag to look</span>
+              <span className="mc-mouse-hint">Scroll to tour · WASD or arrows to explore</span>
               <span className="mc-swipe-hint">Swipe up to follow the story</span>
             </>}
           </p>

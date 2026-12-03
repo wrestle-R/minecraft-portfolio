@@ -162,6 +162,7 @@ export default function HouseScene({
   onFailure,
   onExhibit,
   onJumpWarning,
+  onKeyboardExplore,
   onFeedRange,
   exploring = false,
   presentation = false,
@@ -228,6 +229,7 @@ export default function HouseScene({
           onFailure={onFailure}
           onExhibit={onExhibit}
           onJumpWarning={onJumpWarning}
+          onKeyboardExplore={onKeyboardExplore}
         />}
         <WorldLighting sky={sky} />
       </Canvas>

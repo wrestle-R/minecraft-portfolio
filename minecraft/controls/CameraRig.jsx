@@ -31,6 +31,7 @@ export default function CameraRig({
   onFailure,
   onExhibit,
   onJumpWarning,
+  onKeyboardExplore,
 }) {
   const { camera, gl, size, invalidate } = useThree();
   // React also updates the controls when a dialog closes or input mode changes.
@@ -67,7 +68,7 @@ export default function CameraRig({
       host = canvas.parentElement;
     canvas.setAttribute(
       "aria-label",
-      "Interactive Minecraft house. In the guided tour, use Page Up and Page Down to change chapters and the arrow keys to look.",
+      "Interactive Minecraft house. Use Page Up and Page Down for chapters. Press WASD or an arrow key to explore freely.",
     );
     canvas.tabIndex = 0;
     const look = (dx, dy) => {
@@ -143,8 +144,11 @@ export default function CameraRig({
       controller.drag = null;
     };
     const key = (e) => {
-      if (controller.paused || e.target !== canvas) return;
       const k = e.key.toLowerCase();
+      const movement = walkKeys.includes(k) || lookKeys.includes(k);
+      const bodyShortcut = e.target === document.body && controller.mode === "tour" && movement;
+      if (e.defaultPrevented || controller.paused || canvas.closest("[inert]") ||
+          (e.target !== canvas && !bodyShortcut)) return;
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
       const explore = controller.mode === "explore";
       if (e.altKey || e.metaKey) return;
@@ -154,6 +158,16 @@ export default function CameraRig({
         return;
       }
       if (e.ctrlKey && !(explore && (walkKeys.includes(k) || k === " "))) return;
+
+      if (!explore && movement) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        onKeyboardExplore();
+        controller.keys.add(k);
+        invalidate();
+        return;
+      }
 
       if (k === "f" && controller.mode === "explore") {
         if (!e.repeat) controller.feedFish?.();
@@ -180,7 +194,7 @@ export default function CameraRig({
       }
       const tour = controller.mode === "tour";
       const jump = tour && chapterKeys.includes(k);
-      if (!jump && !lookKeys.includes(k) && (tour || !walkKeys.includes(k))) return;
+      if (!jump && !movement) return;
       e.preventDefault();
       e.stopPropagation();
       invalidate();
@@ -216,7 +230,7 @@ export default function CameraRig({
     canvas.addEventListener("pointerup", up);
     document.addEventListener("mousemove", lockedMove);
     canvas.addEventListener("pointercancel", reset);
-    canvas.addEventListener("keydown", key);
+    document.addEventListener("keydown", key);
     canvas.addEventListener("blur", reset);
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", reset);
@@ -232,14 +246,14 @@ export default function CameraRig({
       canvas.removeEventListener("pointerup", up);
       document.removeEventListener("mousemove", lockedMove);
       canvas.removeEventListener("pointercancel", reset);
-      canvas.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", key);
       canvas.removeEventListener("blur", reset);
       window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", reset);
       document.removeEventListener("visibilitychange", reset);
       canvas.removeEventListener("webglcontextlost", lost);
     };
-  }, [gl, controller, onFailure, onJumpWarning, invalidate]);
+  }, [gl, controller, onFailure, onJumpWarning, onKeyboardExplore, invalidate]);
   useFrame((state, delta) => {
     const s = scratch.current,
       c = controller;
@@ -252,7 +266,6 @@ export default function CameraRig({
     if (changedMode) {
       s.jumpAt = null;
       s.landedAt = -Infinity;
-      c.keys.clear();
       c.drag = null;
       if (c.mode === "explore") {
         c.saved = c.target;
@@ -262,7 +275,7 @@ export default function CameraRig({
         c.yaw = s.euler.y;
         c.pitch = s.euler.x;
       } else {
-        c.target = c.saved;
+        c.keys.clear();
         c.progress = c.saved;
         c.yaw = 0;
         c.pitch = 0;

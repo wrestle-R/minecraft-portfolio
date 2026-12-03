@@ -1,5 +1,5 @@
 import { HOUSE } from "../data/layout.js";
-import { exhibitBoxes } from "../data/exhibitLayout.js";
+import { exhibitBoxes, exhibitGapSquared } from "../data/exhibitLayout.js";
 import { pondFloor } from "../data/pond.js";
 import lanterns from "../assets/models/lanterns.json" with { type: "json" };
 
@@ -38,21 +38,15 @@ export function floorAt(x, z) {
   return Math.abs(x) < 7 - r ? -6 : null;
 }
 
-function overlapsFootprint(x, z, [centerX, , centerZ, width, , depth], radius) {
-  const dx = Math.max(0, Math.abs(x - centerX) - width / 2);
-  const dz = Math.max(0, Math.abs(z - centerZ) - depth / 2);
-  return dx * dx + dz * dz < radius * radius;
-}
-
 function clearsExhibits(x, z) {
   // Reserve a little more room for the avatar's armor at the displays.
-  return !exhibitBoxes.some(box => overlapsFootprint(x, z, box, HOUSE.radius + 0.09));
+  return !exhibitBoxes.some(box => exhibitGapSquared(x, z, box) < (HOUSE.radius + 0.09) ** 2);
 }
 
 export function cameraClearsExhibits(x, y, z) {
   const clearance = 0.17;
   return !exhibitBoxes.some(box =>
-    Math.abs(y - box[1]) < box[4] / 2 + clearance && overlapsFootprint(x, z, box, clearance));
+    Math.abs(y - box[1]) < box[4] / 2 + clearance && exhibitGapSquared(x, z, box) < clearance ** 2);
 }
 
 export function positionOutsideExhibits(position) {

@@ -2,13 +2,11 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import footballPhoto from "../assets/textures/interests/football.webp";
-import { footballStandBase, footballStandPosition } from "../data/exhibitLayout";
-import { floorAt } from "../controls/navigation";
+import { footballStandBase, footballStandHeight, footballStandPosition } from "../data/exhibitLayout";
+import { footballRadius as radius, stepFootball } from "../controls/footballPhysics";
 import VoxelBlocks from "./VoxelBlocks";
 
-const radius = 0.215;
-const standHeight = 0.27;
-const home = [footballStandPosition[0], radius + standHeight, footballStandPosition[2]];
+const home = [footballStandPosition[0], radius + footballStandHeight, footballStandPosition[2]];
 const kickContactMs = 170;
 const stand = [
   footballStandBase,
@@ -56,7 +54,6 @@ export default function Football({ controller, onBallMoved }) {
   const mesh = useRef(null);
   const contact = useRef(false);
   const queued = useRef(null);
-  const vertical = useRef(0);
   const moved = useRef(false);
   const velocity = useRef(new Vector3());
   const direction = useRef(new Vector3());
@@ -70,7 +67,6 @@ export default function Football({ controller, onBallMoved }) {
       mesh.current.rotation.set(0, 0, 0);
       velocity.current.set(0, 0, 0);
       contact.current = true;
-      vertical.current = 0;
       queued.current = null;
       controller.ballKick = null;
       moved.current = false;
@@ -116,49 +112,33 @@ export default function Football({ controller, onBallMoved }) {
       Math.abs(y - 1.65 - (ball.y - radius)) < 0.65 && Math.hypot(ball.x - x, ball.z - z) < 0.63;
     if (close && !contact.current && moved.current && !queued.current) {
       direction.current.set(ball.x - x, 0, ball.z - z).normalize();
-      speed.addScaledVector(direction.current, 2).clampLength(0, 5.8);
+      speed.addScaledVector(direction.current, 2);
+      const horizontal = Math.hypot(speed.x, speed.z);
+      if (horizontal > 5.8) {
+        speed.x *= 5.8 / horizontal;
+        speed.z *= 5.8 / horizontal;
+      }
     }
     contact.current = close;
     if (queued.current) {
       const { at, yaw } = queued.current;
       if (performance.now() - at < kickContactMs) {
         redraw();
-        return;
+      } else {
+        speed.set(-Math.sin(yaw) * 5.15, 1.8, -Math.cos(yaw) * 5.15);
+        queued.current = null;
+        if (!moved.current) {
+          moved.current = true;
+          onBallMoved(true);
+        }
       }
-      speed.set(-Math.sin(yaw) * 5.15, 0, -Math.cos(yaw) * 5.15);
-      vertical.current = 2.0;
-      queued.current = null;
-      if (!moved.current) {
-        moved.current = true;
-        onBallMoved(true);
-      }
     }
-    if (!moved.current || (speed.lengthSq() < 0.0025 && !vertical.current)) return;
-    const step = Math.min(delta, 0.035);
-    const oldX = ball.x,
-      oldZ = ball.z;
-    const floor = floorAt(oldX, oldZ) ?? 0;
-    function canRoll(x, z) {
-      const height = floorAt(x, z);
-      return height !== null && height <= floor + 0.12;
-    }
-    const nextX = oldX + speed.x * step;
-    if (canRoll(nextX, oldZ)) ball.x = nextX;
-    else speed.x *= -0.55;
-    const nextZ = oldZ + speed.z * step;
-    if (canRoll(ball.x, nextZ)) ball.z = nextZ;
-    else speed.z *= -0.55;
-    const surface = floorAt(ball.x, ball.z) ?? floor;
-    vertical.current -= 9.8 * step;
-    ball.y += vertical.current * step;
-    if (ball.y <= surface + radius) {
-      ball.y = surface + radius;
-      vertical.current = vertical.current < -0.8 ? -vertical.current * 0.29 : 0;
-    }
+    if (!moved.current) return;
+    const oldX = ball.x, oldZ = ball.z;
+    if (!stepFootball(ball, speed, delta)) return;
     const roll = direction.current.set(ball.x - oldX, 0, ball.z - oldZ);
     const distance = roll.length();
     if (distance > 0.0001) body.rotateOnWorldAxis(roll.normalize().cross(up), -distance / radius);
-    speed.multiplyScalar(Math.exp((vertical.current ? -0.5 : -1.5) * step));
     redraw();
   });
 

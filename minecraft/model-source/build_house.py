@@ -24,6 +24,7 @@ extras = []
 lamps = []
 standing_lanterns = {}
 stair_lantern_boxes = {}
+gateway_boxes = []
 
 def put(x, y, z, name, **props):
     blocks[(x, y, z)] = models.state(name, **props)
@@ -36,6 +37,16 @@ def fill(x0, x1, y0, y1, z0, z1, name, **props):
 
 def detail(x, y, z, name, scale=(1,1,1), **props):
     extras.append(((x,y,z), models.state(name, **props), scale))
+
+def gateway_box(x, y, z, width, height, depth):
+    gateway_boxes.append([x+width/2, y+height/2, z+depth/2, width, height, depth])
+
+def gateway_detail(x, y, z, name, scale, **props):
+    detail(x,y,z,name,scale=scale,**props)
+    width,height,depth = scale
+    if props.get('type') == 'bottom':
+        height *= .5
+    gateway_box(x,y,z,width,height,depth)
 
 def lantern(x, y, z, soul=False, hanging=True, size=1, stair=False):
     detail(x-.5*size,y,z-.5*size,'soul_lantern' if soul else 'lantern',scale=(size,size,size),hanging=str(hanging).lower())
@@ -103,12 +114,13 @@ for z in range(-28,-3):
 for side in (-1,1):
     x=-4 if side<0 else 3
     fill(x,x,0,5,0,1,'dark_oak_log',axis='y')
+    gateway_box(x,0,0,1,6,2)
     for wx in ((-6,-5) if side<0 else (4,5)):
         fill(wx,wx,0,4,0,1,'polished_deepslate')
     for z in (1,2):
         detail(side*4.15-.55,0,z,'deepslate_bricks',scale=(1.1,1,1))
         detail(side*4.15-.6,1,z,'deepslate_brick_wall',scale=(1.2,1,1),north='low',south='low',up='true')
-    detail(side*3.55-.38,1,1.7,'dark_oak_log',scale=(.76,4.5,.76),axis='y')
+    gateway_detail(side*3.55-.38,1,1.7,'dark_oak_log',scale=(.76,4.5,.76),axis='y')
     # Carved corbels support the projecting roof, with a second lower ledge.
     detail(side*4.7-.7,4.2,1.2,'spruce_stairs',scale=(1.4,1.4,1.4),facing='north',half='top',shape='straight')
     detail(side*4.7-.9,5.2,1,'spruce_slab',scale=(1.8,1,2.4),type='bottom')
@@ -143,8 +155,8 @@ for x,length in ((-1.65,1.0),(-.8,1.45),(.8,1.45),(1.65,1.0)):
 for side in (-1,1):
     detail(side*3.5-.18,5.5,2.9,'dark_oak_log',scale=(.36,2.25,.5),axis='y')
     # Substantial stone feet and inset timber pillars frame the open doorway.
-    detail(side*3.55-.55,0,2.25,'stone_bricks',scale=(1.1,1.3,1.1))
-    detail(side*3.55-.65,1.25,2.15,'stone_brick_slab',scale=(1.3,1,1.3),type='bottom')
+    gateway_detail(side*3.55-.55,0,2.25,'stone_bricks',scale=(1.1,1.3,1.1))
+    gateway_detail(side*3.55-.65,1.25,2.15,'stone_brick_slab',scale=(1.3,1,1.3),type='bottom')
     detail(side*4.25-.65,4.5,3.8,'dark_oak_log',scale=(1.3,.18,.25),axis='x')
 # A warm pendant sits above the broad parchment name plaque.
 detail(-.3,10.75,2.9,'oak_trapdoor',scale=(.6,.6,.3),facing='south',half='bottom',open='true')
@@ -290,5 +302,6 @@ for x,y,z,soul in lamps:
         lamp['boxes'] = stair_lantern_boxes[x,z]
     lantern_metadata.append(lamp)
 (ROOT/'assets/models/lanterns.json').write_text(json.dumps(lantern_metadata,separators=(',',':'))+'\n')
+(ROOT/'assets/models/gateway-collision.json').write_text(json.dumps(gateway_boxes,indent=2)+'\n')
 (DOCS/'house-build.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

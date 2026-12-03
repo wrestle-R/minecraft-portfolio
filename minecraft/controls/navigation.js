@@ -1,11 +1,14 @@
 import { HOUSE } from "../data/layout.js";
 import { exhibitBoxes, exhibitGapSquared } from "../data/exhibitLayout.js";
 import { pondFloor } from "../data/pond.js";
+import gatewayBoxes from "../assets/models/gateway-collision.json" with { type: "json" };
 import lanterns from "../assets/models/lanterns.json" with { type: "json" };
 
 const standingLanterns = lanterns.filter(lantern => lantern.floor);
 const stairLanternBoxes = lanterns.flatMap(lantern => lantern.boxes ?? []);
 const ravineAvatarClearance = 0.68;
+// Doorway clearance includes the shield and trident carried beside the body.
+const gatewayAvatarClearance = 0.8;
 const standingHeight = 1.8;
 
 function clearsEntranceTerrain(x, z, radius) {
@@ -61,6 +64,7 @@ export function cameraClearsObstacles(x, y, z) {
   const overlaps = box =>
     Math.abs(y - box[1]) < box[4] / 2 + clearance && exhibitGapSquared(x, z, box) < clearance ** 2;
   return !exhibitBoxes.some(overlaps)
+    && !gatewayBoxes.some(overlaps)
     && (z < HOUSE.stairStart || z > HOUSE.stairEnd || !stairLanternBoxes.some(overlaps));
 }
 
@@ -68,6 +72,8 @@ function walkerFloor(x, z, feetHeight, height = standingHeight) {
   if (z > HOUSE.stairEnd && !clearsEntranceTerrain(x, z, ravineAvatarClearance)) return null;
   const floor = floorAt(x, z);
   if (floor === null || !clearsExhibits(x, z)) return null;
+  if (z > -gatewayAvatarClearance && z < HOUSE.stairStart + gatewayAvatarClearance
+      && gatewayBoxes.some(box => exhibitGapSquared(x, z, box) < gatewayAvatarClearance ** 2)) return null;
   if (z < HOUSE.stairStart || z > HOUSE.stairEnd) return floor;
 
   const feet = feetHeight ?? floor;

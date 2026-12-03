@@ -44,3 +44,20 @@ test("the stair lanterns block the avatar only at their fixtures", () => {
     assert.ok(Math.abs(moveWalker(atLantern, side * 5, 0, atLantern[1] - HOUSE.eye, 0.7)[0]) > 3.3);
   }
 });
+
+test("the gateway leaves enough room for equipment beside both stone pillars", () => {
+  for (const side of [-1, 1]) {
+    const z = 2.5;
+    const [x] = moveWalker([0, HOUSE.eye, z], side * 3, 0);
+    assert.ok(Math.abs(x) >= 1.95 && Math.abs(x) <= 2.1 + 0.001);
+
+    const saved = placeWalker([side * 2.65, HOUSE.eye, z]);
+    assert.ok(Math.abs(saved[0]) <= 2.1 + 0.001);
+    assert.equal(saved[2], z);
+    for (const from of [4.5, -0.5]) {
+      const to = from === 4.5 ? -0.5 : 4.5;
+      const walk = moveWalker([x, (floorAt(x, from) ?? 0) + HOUSE.eye, from], 0, to - from);
+      assert.ok(Math.abs(walk[2] - to) < 0.001);
+    }
+  }
+});

@@ -152,12 +152,13 @@ lantern(0,6.25,3.6)
 
 # Half-unit treads retain the shared navigation slope. Real stair models give
 # the white center strip a continuous riser rather than disconnected thin lines.
+stair_columns = [(-4, .5), *((x+.5, 1) for x in range(-4,3)), (3.5, .5)]
 for i in range(24):
     z=4+i*.5
     y=-(i+1)*.25
-    for x in range(-4,3):
-        detail(x+.5,y-.25,z,'smooth_quartz_stairs' if x==-1 else 'polished_deepslate_stairs',
-               scale=(1,.5,.5),facing='north',half='bottom',shape='straight')
+    for x,width in stair_columns:
+        detail(x,y-.25,z,'smooth_quartz_stairs' if x==-.5 else 'polished_deepslate_stairs',
+               scale=(width,.5,.5),facing='north',half='bottom',shape='straight')
     for x in (-4.5,3.5):
         detail(x,y,z,'polished_blackstone_brick_wall',scale=(1,1,.5),north='low',south='low',east='none',west='none',up='true')
         detail(x+.18,y+.98,z,'snow',scale=(.64,1,.5),layers='1')

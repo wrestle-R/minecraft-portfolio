@@ -129,26 +129,14 @@ export default function PortfolioContent({ section, theme }) {
         </p>
         <dl>
           <dt>Guided tour</dt>
-          <dd>
-            Scroll or swipe vertically to move. On desktop, hold and drag to look around on the guided path.
-            On phones, swipe up to follow the story.
-          </dd>
-          <dt>Keyboard</dt>
-          <dd>
-            Focus the scene. Arrow keys look; Page Up / Down change chapters;
-            Home / End go to the start / finish. Press Enter to open the current
-            chapter’s details.
-          </dd>
+          <dd>Swipe up on a phone or tablet. Page Up and Page Down change chapters when a keyboard is connected.</dd>
           <dt>Explore</dt>
           <dd>
-            Choose “Explore freely” to capture the mouse. Walk with WASD, look with the mouse, and press Space to jump. Hold Space to keep jumping, Ctrl to sprint, or Shift to crouch. Press V to switch camera views and + or - to adjust mouse sensitivity. Escape returns to the guided path. Free exploration is available on desktop. Stairs and edges keep you
-            inside the house.
+            On desktop, click the scene to capture the mouse. Use WASD to walk, Space to jump, Ctrl
+            to sprint, Shift to crouch, and V to switch camera views. Press Escape to release the mouse.
           </dd>
-          <dt>Back to tour</dt>
-          <dd>
-            Your tour chapter is saved while you explore. Return whenever you’re
-            ready.
-          </dd>
+          <dt>Wall of Interests</dt>
+          <dd>Click guitar strings to play them, roll the football by walking into it, or choose a record with 1–4.</dd>
           <dt>Prefer reading?</dt>
           <dd>
             The accessible version has the same projects, experience, and
@@ -175,12 +163,18 @@ export default function PortfolioContent({ section, theme }) {
         <div><span>∞</span><p>Things to learn</p></div>
       </div>
       <div className="mc-about-note">
-        <span>AWAY FROM THE KEYBOARD</span>
-        <p>Football. Running. And a few too many blocks.</p>
+        <h3>Wall of Interests</h3>
+        <p>Football, running, guitar, Arch Linux, writing, music, and sitcoms.</p>
+        <div className="mc-links">
+          <a href="https://blog.russel.is-a.dev/guitar" target="_blank" rel="noreferrer">Guitar room</a>
+          <a href="https://runny.russel.is-a.dev/" target="_blank" rel="noreferrer">Running journal</a>
+          <a href="https://blog.russel.is-a.dev/blog/linux-experience" target="_blank" rel="noreferrer">The Linux Experience</a>
+          <a href="https://blog.russel.is-a.dev/spotify" target="_blank" rel="noreferrer">My music</a>
+          <a href="https://blog.russel.is-a.dev/blog" target="_blank" rel="noreferrer">Blog</a>
+        </div>
       </div>
       <p>
-        This little house is inspired by my Minecraft world. Follow the purple
-        path to see what I’ve been working on.
+        This little house is inspired by my Minecraft world. Look for the project frames and lecterns in the hall.
       </p>
     </div>
   );

@@ -9,15 +9,18 @@ import {
 import { MAIN_PORTFOLIO_URL } from "../src/lib/domain-utils";
 import { useTheme } from "../src/context/ThemeContext";
 import { chapters } from "./data/layout";
+import { records } from "./data/records";
 import { restoreVisit, saveVisit } from "./controls/visit";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
 import Footsteps from "./components/Footsteps";
+import useRecordPlayer from "./components/useRecordPlayer";
 import bandagedHeart from "./assets/textures/bandaged-heart.png";
 import SceneBoundary from "./components/SceneBoundary";
 import LoadingScreen from "./components/LoadingScreen";
 import "./minecraft.css";
 const HouseScene = lazy(() => import("./scene/HouseScene"));
+const desktopInput = "(hover: hover) and (pointer: fine)";
 
 function PondCaption({ hidden }) {
   const [expanded, setExpanded] = useState(false);
@@ -42,7 +45,13 @@ function PondCaption({ hidden }) {
 
 export default function MinecraftPage() {
   const { theme } = useTheme();
-  const [controller] = useState(restoreVisit);
+  const [desktop, setDesktop] = useState(() => window.matchMedia(desktopInput).matches);
+  const mode = desktop ? "explore" : "tour";
+  const [controller] = useState(() => {
+    const visit = restoreVisit();
+    visit.mode = mode;
+    return visit;
+  });
   useEffect(() => {
     const save = () => saveVisit(controller);
     const hidden = () => { if (document.hidden) save(); };
@@ -55,8 +64,8 @@ export default function MinecraftPage() {
     };
   }, [controller]);
   const [locked, setLocked] = useState(false);
-  const [dragExplore, setDragExplore] = useState(controller.mode === "explore");
-  const [resumeMouse, setResumeMouse] = useState(controller.mode === "explore");
+  const [resumeMouse, setResumeMouse] = useState(desktop);
+  const [ballMoved, setBallMoved] = useState(false);
   const [canFeed, setCanFeed] = useState(false);
   const [jumpWarning, setJumpWarning] = useState(false);
   const warnJumper = useCallback(() => setJumpWarning(true), []);
@@ -69,12 +78,12 @@ export default function MinecraftPage() {
   const reloadOnRetry = useRef(false);
   const readerHeading = useRef(null);
   const focusReader = useRef(false);
-  const focusWorld = useRef(false);
+  const focusWorld = useRef(desktop);
   const scene = useRef(null);
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const mode = locked || dragExplore ? "explore" : "tour";
+  const recordPlayer = useRecordPlayer(controller, mode === "explore" && !staticView);
   const [chapter, setChapter] = useState(0);
   const [exhibit, setExhibit] = useState(-1);
   const [readerSection, setReaderSection] = useState(null);
@@ -87,112 +96,62 @@ export default function MinecraftPage() {
   const downloadCallback = useCallback(({ loaded, total }) => {
     setDownload({ loaded, total });
   }, []);
-  const [canExplore, setCanExplore] = useState(() => window.matchMedia("(any-pointer: fine)").matches);
   useEffect(() => {
-    const query = window.matchMedia("(any-pointer: fine)");
-    const update = () => {
-      setCanExplore(query.matches);
-      if (!query.matches) {
-        lockPending.current = false;
-        if (document.pointerLockElement) document.exitPointerLock();
-        setDragExplore(false);
-
-        controller.paused = false;
-        controller.mode = "tour";
-        controller.lookTouch = false;
-        controller.keys.clear();
-        controller.drag = null;
-      }
-    };
+    const query = window.matchMedia(desktopInput);
+    function update() {
+      setDesktop(query.matches);
+      controller.mode = query.matches ? "explore" : "tour";
+      controller.keys.clear();
+      controller.drag = null;
+      controller.lookTouch = false;
+      setResumeMouse(query.matches);
+      if (!query.matches && document.pointerLockElement) document.exitPointerLock();
+      focusWorld.current = query.matches;
+    }
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, [controller]);
-  const enterDragExplore = useCallback(() => {
-    controller.mode = "explore";
-    focusWorld.current = true;
-    setResumeMouse(false);
-    setDragExplore(true);
-  }, [controller]);
-  const handleLockFailure = useCallback(() => {
-    if (!lockPending.current) return;
-    lockPending.current = false;
-    enterDragExplore();
-  }, [enterDragExplore]);
+
   useEffect(() => {
-    let lostFocus = false;
-    const blur = () => { if (controller.locked) lostFocus = true; };
-    const focus = () => { if (document.pointerLockElement) lostFocus = false; };
-    window.addEventListener("blur", blur);
-    window.addEventListener("focus", focus);
-    const update = () => {
+    function update() {
       const canvas = scene.current?.querySelector("canvas");
       const active = !!canvas && document.pointerLockElement === canvas;
-      if (!active && !controller.locked) return;
-      if (active && !lockPending.current) {
-        document.exitPointerLock();
-        return;
-      }
+      if (active && !controller.locked) canvas.focus({ preventScroll: true });
       lockPending.current = false;
-      if (active) canvas.focus({ preventScroll: true });
       controller.locked = active;
-      setLocked(active);
-
-      controller.paused = false;
-      if (!active) controller.keys.clear();
       controller.drag = null;
-      const interrupted = !active && (document.hidden || !document.hasFocus() || lostFocus);
-      setResumeMouse(interrupted);
-      setDragExplore(interrupted);
-      controller.mode = active || interrupted ? "explore" : "tour";
-      lostFocus = false;
-      focusWorld.current = true;
-    };
+      if (!active) controller.keys.clear();
+      setResumeMouse(!active);
+      setLocked(active);
+    }
+    function failure() {
+      lockPending.current = false;
+      setResumeMouse(false);
+    }
     document.addEventListener("pointerlockchange", update);
-    document.addEventListener("pointerlockerror", handleLockFailure);
+    document.addEventListener("pointerlockerror", failure);
     return () => {
-      window.removeEventListener("blur", blur);
-      window.removeEventListener("focus", focus);
       document.removeEventListener("pointerlockchange", update);
-      document.removeEventListener("pointerlockerror", handleLockFailure);
+      document.removeEventListener("pointerlockerror", failure);
       if (document.pointerLockElement) document.exitPointerLock();
     };
-  }, [controller, handleLockFailure]);
-  function returnToTour() {
-    lockPending.current = false;
-    if (document.pointerLockElement) document.exitPointerLock();
-    controller.mode = "tour";
-    controller.keys.clear();
-    controller.drag = null;
-    setDragExplore(false);
-    focusWorld.current = true;
-  }
-  useEffect(() => {
-    if (!dragExplore) return;
-    const escape = event => {
-      if (event.key === "Escape") returnToTour();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [dragExplore, controller]);
+  }, [controller]);
+
   const startExploring = useCallback(async () => {
-    if (lockPending.current) return;
+    if (!desktop || lockPending.current || document.pointerLockElement) return;
     const canvas = scene.current?.querySelector("canvas");
-    lockPending.current = true;
     if (!canvas?.requestPointerLock) {
-      handleLockFailure();
+      setResumeMouse(false);
       return;
     }
+    lockPending.current = true;
     try {
       await canvas.requestPointerLock();
     } catch {
-      handleLockFailure();
+      lockPending.current = false;
+      setResumeMouse(false);
     }
-  }, [handleLockFailure]);
-  const startKeyboardExplore = useCallback(() => {
-    controller.keys.clear();
-    enterDragExplore();
-    void startExploring();
-  }, [controller, enterDragExplore, startExploring]);
+  }, [desktop]);
   const readyCallback = useCallback(() => setReady(true), []);
   const failure = useCallback((message, reload = false) => {
     reloadOnRetry.current = reload;
@@ -267,8 +226,7 @@ export default function MinecraftPage() {
     if (staticView) {
       lockPending.current = false;
       if (document.pointerLockElement) document.exitPointerLock();
-      setDragExplore(false);
-      controller.mode = "tour";
+      controller.keys.clear();
     }
   }, [staticView, controller]);
   return (
@@ -300,7 +258,7 @@ export default function MinecraftPage() {
             </h1>
             <p>Fourth-year engineering student. Builder. Curious by default.</p>
             <button className="mc-primary" onClick={showWorld}>
-              Take the house tour ↗
+              {desktop ? "Explore the house" : "Take the house tour"} ↗
             </button>
           </div>
           {["about", "projects", "experience", "contact"].map((section, i) => (
@@ -323,11 +281,12 @@ export default function MinecraftPage() {
         </div>
       ) : (
         <>
-          <div ref={scene} onClick={dragExplore && resumeMouse ? startExploring : undefined} className="mc-scene" data-mode={mode} inert={!ready}>
+          <div ref={scene} onClick={desktop && resumeMouse ? startExploring : undefined} className="mc-scene" data-mode={mode} inert={!ready}>
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene
                   onFeedRange={setCanFeed}
+                  recordPlayer={recordPlayer}
                   exploring={mode === "explore"}
                   controller={controller}
                   onChapter={setChapter}
@@ -336,7 +295,7 @@ export default function MinecraftPage() {
                   onFailure={failure}
                   onExhibit={setExhibit}
                   onJumpWarning={warnJumper}
-                  onKeyboardExplore={startKeyboardExplore}
+                  onBallMoved={setBallMoved}
                   theme={theme}
                 />
               </Suspense>
@@ -346,18 +305,16 @@ export default function MinecraftPage() {
             <LoadingScreen download={download} onRead={readPortfolio} />
           )}
           {ready && <>
-          {canExplore && <button
-            className="mc-explore-toggle"
-            onClick={dragExplore ? returnToTour : startExploring}
-          >
-            {dragExplore ? "Back to tour" : "Explore freely"}
-          </button>}
+          {desktop && !locked && <div className="mc-explore-actions">
+            <button type="button" onClick={() => readPortfolio()}>Read portfolio</button>
+            {ballMoved && <button type="button" onClick={() => controller.resetFootball?.()}>Reset ball</button>}
+          </div>}
           {jumpWarning && <aside className="mc-jump-warning" role="status">
             <img src={bandagedHeart} alt="" width="39" height="33" />
             <div><strong>ACL tear!</strong><span>Easy on the jumps.</span></div>
           </aside>}
           {locked && <div className="mc-crosshair" aria-hidden="true">+</div>}
-          {chapter === 1 ? <PondCaption hidden={dragExplore} /> : <div className="mc-chapter-caption" hidden={dragExplore}>
+          {chapter === 1 ? <PondCaption hidden={desktop} /> : <div className="mc-chapter-caption" hidden={desktop}>
             <span>{entry ? (chapter === 2 ? "PROJECT" : "INTERNSHIP") + " " + String(exhibit + 1).padStart(2,"0") : chapters[chapter].label}</span>
             <h2>{entry?.name || entry?.company || chapters[chapter].title}</h2>
             {entry?.period && <small>{entry.role} · {entry.period}</small>}
@@ -368,11 +325,27 @@ export default function MinecraftPage() {
             </div>}
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>}
+          {desktop && recordPlayer.near && <div className="mc-record-prompt">
+            <strong aria-live="polite">{recordPlayer.record.title}</strong>
+            {recordPlayer.record.artist && <span>{recordPlayer.record.artist}</span>}
+            <div className="mc-record-picker" aria-label="Select a record">
+              {records.map((record, index) => <button key={record.file} type="button"
+                aria-label={`Record ${index + 1}: ${record.title}`} aria-pressed={recordPlayer.index === index}
+                disabled={locked} onClick={() => recordPlayer.select(index)}>{index + 1}</button>)}
+            </div>
+            <span>{!recordPlayer.record.audio ? "Audio file pending" : recordPlayer.error ?
+              "Couldn’t play this record. Press E to retry." :
+              `E to ${recordPlayer.playing ? "pause" : "play"}`}</span>
+            <span>1–4 or R to select</span>
+            {!locked && recordPlayer.record.audio && <button className="mc-record-play" type="button"
+              onClick={recordPlayer.toggle}>{recordPlayer.playing ? "Pause" : "Play"}</button>}
+          </div>}
           <p className="mc-gesture-hint">
-            {mode === "explore" ? (dragExplore ? (resumeMouse ? "Click to resume mouse look · " : "Drag to look · ") : "") + (canFeed ? "F to throw breadcrumbs · Esc return" : "WASD walk · V camera · Esc return") : <>
-              <span className="mc-mouse-hint">Scroll to tour · WASD or arrows to explore</span>
-              <span className="mc-swipe-hint">Swipe up to follow the story</span>
-            </>}
+            {desktop ? <>
+              {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
+              {canFeed ? "F to feed koi" : recordPlayer.near ? "Click guitar strings or sleeves" : "WASD walk · V camera"}
+              {ballMoved && " · B reset ball"}{locked && " · Esc unlock"}
+            </> : "Swipe up to follow the story"}
           </p>
           <Footsteps controller={controller} />
           <span className="mc-sr-only" aria-live="polite">

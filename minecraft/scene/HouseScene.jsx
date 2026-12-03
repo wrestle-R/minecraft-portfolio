@@ -19,6 +19,8 @@ import WorldLighting from "./WorldLighting";
 import useDaylight from "./useDaylight";
 import CameraRig from "../controls/CameraRig";
 import KoiPond from "./KoiPond";
+import InterestsWall from "./InterestsWall";
+import Football from "./Football";
 import Exhibit from "./Exhibit";
 import portfolio from "../data/content";
 
@@ -162,8 +164,9 @@ export default function HouseScene({
   onFailure,
   onExhibit,
   onJumpWarning,
-  onKeyboardExplore,
+  onBallMoved,
   onFeedRange,
+  recordPlayer,
   exploring = false,
   presentation = false,
 }) {
@@ -209,6 +212,7 @@ export default function HouseScene({
           caption={presentation ? "404 / Unexplored chunk" : "Welcome to my corner of the world"}
         />
         {!presentation && exploring && <KoiPond controller={controller} onFeedRange={onFeedRange} />}
+        {!presentation && exploring && <InterestsWall recordPlayer={recordPlayer} />}
         {!presentation && portfolio.projects.map((p, i) => (
           <Exhibit key={p.id} entry={p} index={i} />
         ))}
@@ -229,8 +233,9 @@ export default function HouseScene({
           onFailure={onFailure}
           onExhibit={onExhibit}
           onJumpWarning={onJumpWarning}
-          onKeyboardExplore={onKeyboardExplore}
+          onRecordRange={recordPlayer?.setNear}
         />}
+        {!presentation && exploring && <Football controller={controller} onBallMoved={onBallMoved} />}
         <WorldLighting sky={sky} />
       </Canvas>
       {!presentation && <SkyClock sky={sky} />}

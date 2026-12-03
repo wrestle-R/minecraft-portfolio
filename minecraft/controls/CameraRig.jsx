@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Euler, Vector3 } from "three";
+import { Euler, Raycaster, Vector2, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
+import { interestsWallPosition } from "../data/records";
 import ExplorerAvatar from "../scene/ExplorerAvatar";
 import { floorAt, moveWalker } from "./navigation";
 
@@ -31,9 +32,9 @@ export default function CameraRig({
   onFailure,
   onExhibit,
   onJumpWarning,
-  onKeyboardExplore,
+  onRecordRange,
 }) {
-  const { camera, gl, size, invalidate } = useThree();
+  const { camera, gl, scene, size, invalidate } = useThree();
   // React also updates the controls when a dialog closes or input mode changes.
   useEffect(() => { invalidate(); });
   useEffect(() => {
@@ -68,7 +69,7 @@ export default function CameraRig({
       host = canvas.parentElement;
     canvas.setAttribute(
       "aria-label",
-      "Interactive Minecraft house. Use Page Up and Page Down for chapters. Press WASD or an arrow key to explore freely.",
+      "Interactive block house. Use WASD to explore on desktop. Swipe or use Page Up and Page Down in the guided tour.",
     );
     canvas.tabIndex = 0;
     const look = (dx, dy) => {
@@ -143,10 +144,30 @@ export default function CameraRig({
     const up = () => {
       controller.drag = null;
     };
+    const ray = new Raycaster();
+    const cursor = new Vector2();
+    const click = (event) => {
+      if (controller.mode !== "explore" || controller.paused || (!controller.locked && controller.moved)) return;
+      const rect = canvas.getBoundingClientRect();
+      if (controller.locked) cursor.set(0, 0);
+      else cursor.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+      ray.setFromCamera(cursor, camera);
+      ray.far = controller.thirdPerson ? 7 : 4.6;
+      const candidates = [];
+      scene.traverseVisible(object => {
+        if (object.userData.exhibitAction) candidates.push(object);
+      });
+      const hit = ray.intersectObjects(candidates, false)[0];
+      if (!hit) return;
+      const [x, , z] = controller.position;
+      if (Math.hypot(hit.point.x - x, hit.point.z - z) > 4.1) return;
+      event.stopPropagation();
+      hit.object.userData.exhibitAction(hit.point, hit.object);
+    };
     const key = (e) => {
       const k = e.key.toLowerCase();
       const movement = walkKeys.includes(k) || lookKeys.includes(k);
-      const bodyShortcut = e.target === document.body && controller.mode === "tour" && movement;
+      const bodyShortcut = e.target === document.body && controller.mode === "explore" && movement;
       if (e.defaultPrevented || controller.paused || canvas.closest("[inert]") ||
           (e.target !== canvas && !bodyShortcut)) return;
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
@@ -159,16 +180,17 @@ export default function CameraRig({
       }
       if (e.ctrlKey && !(explore && (walkKeys.includes(k) || k === " "))) return;
 
-      if (!explore && movement) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.repeat) return;
-        onKeyboardExplore();
-        controller.keys.add(k);
-        invalidate();
+      if (explore && (k === "e" || k === "r" || /^[1-4]$/.test(k))) {
+        if (!e.repeat && scratch.current.nearRecords) {
+          e.preventDefault();
+          controller.handleRecordKey?.(k);
+        }
         return;
       }
-
+      if (explore && k === "b") {
+        if (!e.repeat) controller.resetFootball?.();
+        return;
+      }
       if (k === "f" && controller.mode === "explore") {
         if (!e.repeat) controller.feedFish?.();
         return;
@@ -194,7 +216,7 @@ export default function CameraRig({
       }
       const tour = controller.mode === "tour";
       const jump = tour && chapterKeys.includes(k);
-      if (!jump && !movement) return;
+      if (!jump && !(explore && movement)) return;
       e.preventDefault();
       e.stopPropagation();
       invalidate();
@@ -228,6 +250,7 @@ export default function CameraRig({
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("click", click);
     document.addEventListener("mousemove", lockedMove);
     canvas.addEventListener("pointercancel", reset);
     document.addEventListener("keydown", key);
@@ -244,6 +267,7 @@ export default function CameraRig({
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("click", click);
       document.removeEventListener("mousemove", lockedMove);
       canvas.removeEventListener("pointercancel", reset);
       document.removeEventListener("keydown", key);
@@ -253,7 +277,7 @@ export default function CameraRig({
       document.removeEventListener("visibilitychange", reset);
       canvas.removeEventListener("webglcontextlost", lost);
     };
-  }, [gl, controller, onFailure, onJumpWarning, onKeyboardExplore, invalidate]);
+  }, [camera, gl, scene, controller, onFailure, onJumpWarning, invalidate]);
   useFrame((state, delta) => {
     const s = scratch.current,
       c = controller;
@@ -364,6 +388,12 @@ export default function CameraRig({
     if (s.chapter !== chapter) {
       s.chapter = chapter;
       onChapter(chapter);
+    }
+    const nearRecords = c.mode === "explore" && c.position[0] > 2.0
+      && Math.abs(c.position[2] - interestsWallPosition[2]) < 1.95;
+    if (s.nearRecords !== nearRecords) {
+      s.nearRecords = nearRecords;
+      onRecordRange?.(nearRecords);
     }
     const thirdPerson = c.mode === "explore" && c.thirdPerson;
     avatar.current.visible = !!thirdPerson;

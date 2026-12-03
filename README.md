@@ -24,11 +24,12 @@ No environment variables or API credentials are required.
 
 ## Exploring
 
-- Scroll or swipe to follow the guided tour. With the scene focused, use Page Up and Page Down to jump between chapters, and Home and End to reach either end. Press WASD or an arrow key to start exploring and capture the mouse. If the browser blocks capture, drag to look around.
-- On desktop, choose **Explore freely** to capture the mouse. Walk with WASD, look with the mouse, and press Space to jump. Hold Space to keep jumping, Ctrl to sprint, or Shift to crouch. At the koi pond, jump onto the stone rim and face the water. Press F to toss breadcrumbs. Press V to switch camera views and + or - to adjust mouse sensitivity. Escape returns to the tour.
-- Look for project frames and experience lecterns along the hall. The last stop has a link to contact details and tools.
+- On phones and tablets, swipe up to follow the guided tour. With a keyboard, Page Up and Page Down move between chapters.
+- On desktop, click the scene to capture the mouse. Use WASD to move, Space to jump, Ctrl to sprint, Shift to crouch, and V to change camera views. Esc releases the mouse. Face the koi pond and press F to feed the fish.
+- In the Wall of Interests alcove, click the guitar strings to play them. Walk into the football or click it from nearby to send it rolling. Press B or use **Reset ball** to bring it back.
+- Click a record sleeve or press 1–4 to select a disc. R cycles through the discs, and E plays or pauses. The four records load from the MP4 filenames in [records.js](minecraft/data/records.js).
 - The speaker button toggles footsteps on snow, stone, and wood.
-- Choose **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
+- Choose **Read portfolio** on desktop or **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
 
 ## Source and deployment
 

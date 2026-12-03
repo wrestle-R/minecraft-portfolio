@@ -4,7 +4,7 @@ import { Euler, Raycaster, Vector2, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
 import { interestsWallPosition } from "../data/exhibitLayout";
 import ExplorerAvatar from "../scene/ExplorerAvatar";
-import { cameraClearsExhibits, floorAt, moveWalker, placeWalker } from "./navigation";
+import { cameraClearsObstacles, floorAt, moveWalker, placeWalker } from "./navigation";
 
 const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
@@ -354,6 +354,7 @@ export default function CameraRig({
         (side * Math.cos(c.yaw) - forward * Math.sin(c.yaw)) * dt * speed,
         (-forward * Math.cos(c.yaw) - side * Math.sin(c.yaw)) * dt * speed,
         s.lastWalker.y - 1.65,
+        crouching ? 1.44 : undefined,
       );
       camera.position.fromArray(c.position);
       camera.quaternion.setFromEuler(s.euler.set(c.pitch, c.yaw, 0, "YXZ"));
@@ -462,7 +463,7 @@ export default function CameraRig({
         if (floor === null) break;
         const candidate = Math.max(floor + 0.25, camera.position.y + 0.43 - slope * step);
         const y = z < 0 ? Math.min(4.7, candidate) : candidate;
-        if (!cameraClearsExhibits(x, y, z)) break;
+        if (!cameraClearsObstacles(x, y, z)) break;
         reach = step;
         height = y;
       }

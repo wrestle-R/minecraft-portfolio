@@ -4,12 +4,14 @@ import { pondFloor } from "../data/pond.js";
 import lanterns from "../assets/models/lanterns.json" with { type: "json" };
 
 const standingLanterns = lanterns.filter(lantern => lantern.floor);
+const stairLanternBoxes = lanterns.flatMap(lantern => lantern.boxes ?? []);
 const ravineAvatarClearance = 0.68;
+const standingHeight = 1.8;
 
 function clearsEntranceTerrain(x, z, radius) {
   if (z < HOUSE.stairStart) return true;
-  // The baked stair treads span x=-4 to x=3, and the banks end at z=24.
-  if (z <= HOUSE.stairEnd) return x > -4 + radius && x < 3 - radius;
+  // The inner faces of the rail posts sit at x=±3.75. The banks end at z=24.
+  if (z <= HOUSE.stairEnd) return Math.abs(x) < 3.75 - radius;
   const dx = Math.max(0, 4 - Math.abs(x));
   const dz = Math.max(0, z - 24);
   return dx * dx + dz * dz >= radius * radius;
@@ -54,15 +56,26 @@ function clearsExhibits(x, z) {
   return !exhibitBoxes.some(box => exhibitGapSquared(x, z, box) < (HOUSE.radius + 0.09) ** 2);
 }
 
-export function cameraClearsExhibits(x, y, z) {
+export function cameraClearsObstacles(x, y, z) {
   const clearance = 0.17;
-  return !exhibitBoxes.some(box =>
-    Math.abs(y - box[1]) < box[4] / 2 + clearance && exhibitGapSquared(x, z, box) < clearance ** 2);
+  const overlaps = box =>
+    Math.abs(y - box[1]) < box[4] / 2 + clearance && exhibitGapSquared(x, z, box) < clearance ** 2;
+  return !exhibitBoxes.some(overlaps)
+    && (z < HOUSE.stairStart || z > HOUSE.stairEnd || !stairLanternBoxes.some(overlaps));
 }
 
-function walkerFloor(x, z) {
-  if (!clearsEntranceTerrain(x, z, ravineAvatarClearance) || !clearsExhibits(x, z)) return null;
-  return floorAt(x, z);
+function walkerFloor(x, z, feetHeight, height = standingHeight) {
+  if (z > HOUSE.stairEnd && !clearsEntranceTerrain(x, z, ravineAvatarClearance)) return null;
+  const floor = floorAt(x, z);
+  if (floor === null || !clearsExhibits(x, z)) return null;
+  if (z < HOUSE.stairStart || z > HOUSE.stairEnd) return floor;
+
+  const feet = feetHeight ?? floor;
+  const head = feet + height;
+  const touchesLantern = stairLanternBoxes.some(box =>
+    feet < box[1] + box[4] / 2 && head > box[1] - box[4] / 2
+      && exhibitGapSquared(x, z, box) < HOUSE.radius ** 2);
+  return touchesLantern ? null : floor;
 }
 
 export function placeWalker(position) {
@@ -80,11 +93,11 @@ export function placeWalker(position) {
   return floor === null ? null : [0, floor + HOUSE.eye, z];
 }
 
-export function moveWalker(position, dx, dz, feetHeight = position[1] - HOUSE.eye) {
+export function moveWalker(position, dx, dz, feetHeight = position[1] - HOUSE.eye, height = standingHeight) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (HOUSE.radius / 2)));
   let [x, , z] = position;
   const canStand = (x, z) => {
-    const floor = walkerFloor(x, z);
+    const floor = walkerFloor(x, z, feetHeight, height);
     return floor !== null && (floor <= 0 || feetHeight + 0.001 >= floor);
   };
   for (let i = 0; i < steps; i++) {

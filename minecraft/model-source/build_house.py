@@ -23,6 +23,7 @@ blocks = {}
 extras = []
 lamps = []
 standing_lanterns = {}
+stair_lantern_boxes = {}
 
 def put(x, y, z, name, **props):
     blocks[(x, y, z)] = models.state(name, **props)
@@ -36,12 +37,19 @@ def fill(x0, x1, y0, y1, z0, z1, name, **props):
 def detail(x, y, z, name, scale=(1,1,1), **props):
     extras.append(((x,y,z), models.state(name, **props), scale))
 
-def lantern(x, y, z, soul=False, hanging=True, size=1):
+def lantern(x, y, z, soul=False, hanging=True, size=1, stair=False):
     detail(x-.5*size,y,z-.5*size,'soul_lantern' if soul else 'lantern',scale=(size,size,size),hanging=str(hanging).lower())
     lamps.append((x,y+.4*size,z,soul))
     if not hanging:
         # The block model spans six pixels across and eleven pixels to the handle.
         standing_lanterns[x,z] = {'halfWidth': 3*size/16, 'height': y+11*size/16}
+    if stair:
+        # Match the body, cap and handle of the hanging block model.
+        pixel = size/16
+        stair_lantern_boxes[x,z] = [
+            [x, y+(bottom+top)*pixel/2, z, width*pixel, (top-bottom)*pixel, width*pixel]
+            for bottom,top,width in ((1,8,6),(8,10,4),(10,16,3))
+        ]
 
 # Snowy ravine: irregular stepped banks hug the staircase, with exposed stone.
 fill(-22,21,-8,-7,-34,29,'stone')
@@ -171,7 +179,7 @@ for i in range(24):
             detail(side*3.82-.6,y+2.4,z-.08,'dark_oak_log',scale=(1.2,.22,.65),axis='x')
             detail(post_x-.25,y+2.62,z-.02,'spruce_slab',scale=(.5,.35,.55),type='bottom')
             detail(lamp_x-.09,y+1.94,z+.16,'iron_chain',scale=(.18,.55,.18),axis='y')
-            lantern(lamp_x,y+1.1,z+.25,soul=(i%12==8),size=1.15)
+            lantern(lamp_x,y+1.1,z+.25,soul=(i%12==8),size=1.15,stair=True)
 # Inlay the centered strip into the landing instead of layering coplanar tops.
 # Its half-block offset crosses two grid blocks; retain only their outer halves.
 for z in range(1,4):
@@ -278,6 +286,8 @@ for x,y,z,soul in lamps:
     lamp = {'position':[x,y+.1,z],'soul':soul}
     if (x,z) in standing_lanterns:
         lamp['floor'] = standing_lanterns[x,z]
+    if (x,z) in stair_lantern_boxes:
+        lamp['boxes'] = stair_lantern_boxes[x,z]
     lantern_metadata.append(lamp)
 (ROOT/'assets/models/lanterns.json').write_text(json.dumps(lantern_metadata,separators=(',',':'))+'\n')
 (DOCS/'house-build.json').write_text(json.dumps(report,indent=2)+'\n')

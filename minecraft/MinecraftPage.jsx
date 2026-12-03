@@ -9,7 +9,6 @@ import {
 import { MAIN_PORTFOLIO_URL } from "../src/lib/domain-utils";
 import { useTheme } from "../src/context/ThemeContext";
 import { chapters } from "./data/layout";
-import { records } from "./data/records";
 import { restoreVisit, saveVisit } from "./controls/visit";
 import PortfolioContent from "./components/PortfolioContent";
 import portfolio from "./data/content";
@@ -325,25 +324,11 @@ export default function MinecraftPage() {
             </div>}
             {chapter === 4 && <button onClick={() => readPortfolio("contact")}>Contact &amp; tools ↗</button>}
           </div>}
-          {desktop && recordPlayer.near && <div className="mc-record-prompt">
-            <strong aria-live="polite">{recordPlayer.record.title}</strong>
-            {recordPlayer.record.artist && <span>{recordPlayer.record.artist}</span>}
-            <div className="mc-record-picker" aria-label="Select a record">
-              {records.map((record, index) => <button key={record.file} type="button"
-                aria-label={`Record ${index + 1}: ${record.title}`} aria-pressed={recordPlayer.index === index}
-                disabled={locked} onClick={() => recordPlayer.select(index)}>{index + 1}</button>)}
-            </div>
-            <span>{!recordPlayer.record.audio ? "Audio file pending" : recordPlayer.error ?
-              "Couldn’t play this record. Press E to retry." :
-              `E to ${recordPlayer.playing ? "pause" : "play"}`}</span>
-            <span>1–4 or R to select</span>
-            {!locked && recordPlayer.record.audio && <button className="mc-record-play" type="button"
-              onClick={recordPlayer.toggle}>{recordPlayer.playing ? "Pause" : "Play"}</button>}
-          </div>}
           <p className="mc-gesture-hint">
             {desktop ? <>
               {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
-              {canFeed ? "F to feed koi" : recordPlayer.near ? "Click guitar strings or sleeves" : "WASD walk · V camera"}
+              {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Press E to retry playback" :
+                "Click strings · 1–4 select record · E play/pause") : "WASD walk · V camera"}
               {ballMoved && " · B reset ball"}{locked && " · Esc unlock"}
             </> : "Swipe up to follow the story"}
           </p>

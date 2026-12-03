@@ -5,6 +5,7 @@ export default function useRecordPlayer(controller, exploring) {
   const audio = useRef(null);
   const selected = useRef(0);
   const request = useRef(0);
+  const loaded = useRef(0);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [near, setNear] = useState(false);
@@ -22,10 +23,10 @@ export default function useRecordPlayer(controller, exploring) {
     if (!url) return;
     if (!audio.current) {
       audio.current = new Audio();
-      audio.current.volume = 0.38;
       audio.current.loop = true;
     }
     const player = audio.current;
+    player.volume = loaded.current === selected.current ? 0.38 : 0;
     if (player.getAttribute("src") !== url) player.src = url;
     const token = ++request.current;
     setError(false);
@@ -47,12 +48,23 @@ export default function useRecordPlayer(controller, exploring) {
       const wasPlaying = audio.current && !audio.current.paused;
       pause();
       selected.current = next;
+      loaded.current = null;
       setIndex(next);
       setError(false);
       if (wasPlaying) play();
     },
     [near, pause, play],
   );
+
+  const land = useCallback((index) => {
+    if (index !== selected.current || loaded.current === index) return;
+    loaded.current = index;
+    const player = audio.current;
+    if (player && player.getAttribute("src") === records[index].audio) {
+      if (player.readyState >= 1) player.currentTime = 0;
+      player.volume = 0.38;
+    }
+  }, []);
 
   const toggle = useCallback(() => {
     if (audio.current && !audio.current.paused) pause();
@@ -87,5 +99,5 @@ export default function useRecordPlayer(controller, exploring) {
     };
   }, [pause]);
 
-  return { index, record: records[index], playing, near, setNear, error, select, toggle };
+  return { index, record: records[index], playing, near, setNear, error, select, toggle, land };
 }

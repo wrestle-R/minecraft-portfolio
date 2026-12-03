@@ -1113,26 +1113,6 @@
   .mc-sky-clock { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
 }
 
-.mc-record-prompt {
-  position: absolute;
-  z-index: 12;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
-  width: max-content;
-  max-width: calc(100% - 134px);
-  padding: 8px 13px;
-  border: 1px solid #ad8b60;
-  background: #241b13ed;
-  color: #ebd9b6;
-  text-align: center;
-  pointer-events: none;
-}
-.mc-record-prompt strong {
-  display: block;
-  font: 13px/1.45 Monocraft, monospace;
-}
-.mc-record-prompt span { font-size: 12px; }
-
 .mc-explore-actions {
   position: absolute;
   z-index: 16;
@@ -1150,36 +1130,6 @@
   font: 11px/1.4 Monocraft, monospace;
 }
 .mc-explore-actions button:hover { background: #463325; }
-.mc-record-prompt span { display: block; }
-.mc-record-picker {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  margin: 6px 0;
-}
-.mc-record-picker button {
-  width: 30px;
-  height: 32px;
-  border: 1px solid #9c8059;
-  pointer-events: auto;
-  font: 11px Monocraft, monospace;
-}
-.mc-record-picker [aria-pressed="true"] {
-  background: #c2a373;
-  color: #251c13;
-}
-.mc-record-picker button:disabled {
-  pointer-events: none;
-  opacity: 1;
-}
 @media (max-width: 700px) {
   .mc-explore-actions { bottom: max(9px, env(safe-area-inset-bottom)); }
-}
-
-.mc-record-play {
-  min-height: 34px;
-  margin-top: 6px;
-  padding: 4px 14px;
-  border: 1px solid #9c8059;
-  pointer-events: auto;
 }

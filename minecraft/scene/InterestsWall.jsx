@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import headphones from "../assets/textures/interests/headphones.webp";
-import notebook from "../assets/textures/interests/blog-notebook.webp";
 import arch from "../assets/textures/interests/arch-linux-mark.svg";
 import VoxelBlocks from "./VoxelBlocks";
 import Turntable from "./Turntable";
@@ -15,7 +14,7 @@ const wall = [
   [-0.55, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
   [1.3, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
 ];
-const art = { headphones, notebook, arch };
+const art = { headphones, arch };
 
 function drawBoard(ctx, images) {
   ctx.fillStyle = "#694931";
@@ -85,29 +84,29 @@ function drawBoard(ctx, images) {
     ctx.shadowColor = "transparent";
   }
 
-  at(748, 370, 0.11, () => {
-    paper(350, 388, "#50604e");
+  at(765, 325, 0.09, () => {
+    paper(325, 248, "#50604e");
     ctx.strokeStyle = "#d6dcc367";
     ctx.lineWidth = 3;
-    ctx.strokeRect(-147, -156, 294, 309);
-    ctx.strokeRect(-72, -156, 144, 52);
-    ctx.strokeRect(-72, 101, 144, 52);
+    ctx.strokeRect(-133, -92, 266, 184);
+    ctx.strokeRect(-58, -92, 116, 39);
+    ctx.strokeRect(-58, 53, 116, 39);
     ctx.beginPath();
-    ctx.moveTo(-147, 0);
-    ctx.lineTo(147, 0);
+    ctx.moveTo(-133, 0);
+    ctx.lineTo(133, 0);
     ctx.moveTo(41, 0);
     ctx.arc(0, 0, 41, 0, Math.PI * 2);
     ctx.stroke();
   });
-  pin(799, 176, "#d88e51");
-  at(704, 593, 0.16, () => {
-    paper(351, 171, "#d3ba91");
+  pin(799, 198, "#d88e51");
+  at(757, 902, -0.07, () => {
+    paper(320, 111, "#d3ba91");
     ctx.fillStyle = "#a73e2c";
-    ctx.fillRect(-151, -64, 302, 26);
-    label("RUNNING", -45, 16, "#f5e4bf");
+    ctx.fillRect(-140, -42, 280, 26);
+    label("RUNNING", -23, 16, "#f5e4bf");
     ctx.strokeStyle = "#ac9172";
     ctx.lineWidth = 2;
-    for (const y of [-24, 3, 30, 57]) {
+    for (const y of [0, 21, 42]) {
       ctx.beginPath();
       ctx.moveTo(-140, y);
       ctx.lineTo(140, y);
@@ -122,11 +121,9 @@ function drawBoard(ctx, images) {
   });
   pin(260, 237, "#94a99f");
 
-  at(166, 567, 0.14, () => sticker("headphones", 228, 215));
-  at(361, 613, -0.16, () => sticker("notebook", 272, 170));
-  tape(302, 562, 0.6);
+  at(458, 296, 0.14, () => sticker("headphones", 169, 161));
 
-  at(676, 777, 0.07, () => {
+  at(225, 443, 0.07, () => {
     paper(239, 84, "#a77359");
     label("Sitcom reruns", 8, 21, "#fff0d2");
   });

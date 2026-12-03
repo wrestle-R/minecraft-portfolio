@@ -6,11 +6,11 @@ import arch from "../assets/textures/interests/arch-linux-mark.svg";
 import VoxelBlocks from "./VoxelBlocks";
 import Turntable from "./Turntable";
 import { Guitar, RunningShoes } from "./InterestObjects";
-import { interestsWallPosition } from "../data/records";
+import { interestsWallPosition, turntableShelf } from "../data/exhibitLayout";
 
 const wall = [
   [0, 2.49, 0, 3.7, 3.82, 0.14, "#543524"],
-  [0.46, 1.21, 0.37, 2.76, 0.16, 0.89, "#865834"],
+  turntableShelf,
   [-0.55, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
   [1.3, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
 ];

@@ -11,6 +11,7 @@ import {
 } from "three";
 import guitarImage from "../assets/textures/interests/guitar.webp";
 import shoeImage from "../assets/textures/interests/running-shoe.webp";
+import { guitarPosition, shoesPosition } from "../data/exhibitLayout";
 import VoxelBlocks from "./VoxelBlocks";
 
 // Dimensions and trim follow the original acoustic guitar photograph.
@@ -148,7 +149,7 @@ export function Guitar() {
   });
 
   return (
-    <group name="floor-acoustic-guitar" position={[-1.13, 0.04, 0.92]} rotation={[-0.15, 0.16, -0.1]}>
+    <group name="floor-acoustic-guitar" position={guitarPosition} rotation={[-0.15, 0.16, -0.1]}>
       <mesh>
         <extrudeGeometry args={[guitarBody, bodyDepth]} />
         <meshStandardMaterial color="#704229" roughness={0.44} />
@@ -293,7 +294,7 @@ export function RunningShoes() {
   const shape = useMemo(makeShoe, []);
   useEffect(() => () => shape.dispose(), [shape]);
   return (
-    <group name="floor-running-shoes" position={[0.51, 0.009, 1.18]}>
+    <group name="floor-running-shoes" position={shoesPosition}>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.14, 0, side * 0.29]} rotation={[0, side * 0.15 - 0.38, 0]}>
           <mesh geometry={shape}>

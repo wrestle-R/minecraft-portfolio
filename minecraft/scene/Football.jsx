@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import footballPhoto from "../assets/textures/interests/football.webp";
+import { footballStandBase, footballStandPosition } from "../data/exhibitLayout";
 import { floorAt } from "../controls/navigation";
 import VoxelBlocks from "./VoxelBlocks";
 
 const radius = 0.215;
 const standHeight = 0.27;
-const home = [4.23, radius + standHeight, -10.37];
+const home = [footballStandPosition[0], radius + standHeight, footballStandPosition[2]];
 const kickContactMs = 170;
 const stand = [
-  [0, 0.035, 0, 0.62, 0.07, 0.59, "#38342e"],
+  footballStandBase,
   [0, 0.123, 0, 0.4, 0.12, 0.39, "#78533a"],
   [0, 0.202, 0, 0.52, 0.052, 0.5, "#a37d4d"],
   [0, 0.233, 0, 0.43, 0.074, 0.41, "#393330"],
@@ -164,7 +165,7 @@ export default function Football({ controller, onBallMoved }) {
   const action = { exhibitAction: () => controller.kickFootball?.() };
   return (
     <>
-      <group name="football-stand" position={[home[0], 0, home[2]]}>
+      <group name="football-stand" position={footballStandPosition}>
         <VoxelBlocks blocks={stand} />
       </group>
       <group ref={mesh} name="rollable-football" position={home}>

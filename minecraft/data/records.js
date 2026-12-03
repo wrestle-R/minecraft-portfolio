@@ -16,5 +16,3 @@ export const records = [
     color: "#a78745",
   },
 ].map((record) => ({ ...record, audio: audioFiles[`../assets/audio/${record.file}.mp3`] }));
-
-export const interestsWallPosition = [5.9, 0, -10];

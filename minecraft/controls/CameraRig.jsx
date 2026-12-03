@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Euler, Raycaster, Vector2, Vector3 } from "three";
 import { chapterAt, chapters, sampleRail } from "../data/layout";
-import { interestsWallPosition } from "../data/records";
+import { interestsWallPosition } from "../data/exhibitLayout";
 import ExplorerAvatar from "../scene/ExplorerAvatar";
-import { floorAt, moveWalker } from "./navigation";
+import { cameraClearsExhibits, floorAt, moveWalker, positionOutsideExhibits } from "./navigation";
 
 const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
@@ -301,7 +301,7 @@ export default function CameraRig({
       c.drag = null;
       if (c.mode === "explore") {
         c.saved = c.target;
-        c.position = [camera.position.x, camera.position.y, camera.position.z];
+        c.position = positionOutsideExhibits(camera.position.toArray());
         c.position[1] = (floorAt(c.position[0], c.position[2]) ?? 0) + 1.65;
         s.euler.setFromQuaternion(camera.quaternion, "YXZ");
         c.yaw = s.euler.y;
@@ -452,16 +452,23 @@ export default function CameraRig({
 
       // Shorten the camera arm against the same walls and exhibits as the walker.
       const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
+      const slope = Math.sin(c.pitch);
       let reach = 0;
-      for (let step = 0.15; step <= 2.85; step += 0.15) {
-        if (floorAt(eye.x + dx * step, eye.z + dz * step) === null) break;
+      let height = camera.position.y;
+      for (let i = 1; i <= 19; i++) {
+        const step = i * 0.15;
+        const x = eye.x + dx * step, z = eye.z + dz * step;
+        const floor = floorAt(x, z);
+        if (floor === null) break;
+        const candidate = Math.max(floor + 0.25, camera.position.y + 0.43 - slope * step);
+        const y = z < 0 ? Math.min(4.7, candidate) : candidate;
+        if (!cameraClearsExhibits(x, y, z)) break;
         reach = step;
+        height = y;
       }
-      if (reach < 0.45) avatar.current.visible = false;
+      if (reach < 1.05) avatar.current.visible = false;
       else {
-        const x = eye.x + dx * reach, z = eye.z + dz * reach;
-        const height = Math.max(floorAt(x, z) + 0.25, camera.position.y + 0.43 - Math.sin(c.pitch) * reach);
-        camera.position.set(x, z < 0 ? Math.min(4.7, height) : height, z);
+        camera.position.set(eye.x + dx * reach, height, eye.z + dz * reach);
         camera.lookAt(eye.x, eye.y - (crouching ? 0.71 : 0.35), eye.z);
       }
     }

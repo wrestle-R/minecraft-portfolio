@@ -10,10 +10,10 @@ import {
   Vector3,
 } from "three";
 import { records } from "../data/records";
+import { turntablePosition as deck } from "../data/exhibitLayout";
 import VoxelBlocks from "./VoxelBlocks";
 import RecordSleeve from "./RecordSleeve";
 
-const deck = [0.53, 1.3, 0.395];
 const spindleX = -0.265;
 const discY = 0.339;
 const landing = new Vector3(deck[0] + spindleX, deck[1] + discY, deck[2]);

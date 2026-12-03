@@ -9,6 +9,7 @@ import { cameraClearsObstacles, floorAt, moveWalker, placeWalker } from "./navig
 const lookKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 const walkKeys = ["w", "a", "s", "d"];
 const chapterKeys = ["pageup", "pagedown", "home", "end"];
+const sprintKey = "q";
 
 const windupMs = 85;
 const landingMs = 160;
@@ -69,7 +70,7 @@ export default function CameraRig({
       host = canvas.parentElement;
     canvas.setAttribute(
       "aria-label",
-      "Interactive block house. Use WASD to explore on desktop. Swipe or use Page Up and Page Down in the guided tour.",
+      "Interactive block house. Use WASD to explore on desktop and hold Q to sprint. Swipe or use Page Up and Page Down in the guided tour.",
     );
     canvas.tabIndex = 0;
     const look = (dx, dy) => {
@@ -167,18 +168,19 @@ export default function CameraRig({
     const key = (e) => {
       const k = e.key.toLowerCase();
       const movement = walkKeys.includes(k) || lookKeys.includes(k);
-      const bodyShortcut = e.target === document.body && controller.mode === "explore" && movement;
+      const modifier = k === sprintKey || k === "shift";
+      const explore = controller.mode === "explore";
+      const bodyShortcut = e.target === document.body && explore && (movement || modifier);
       if (e.defaultPrevented || controller.paused || canvas.closest("[inert]") ||
           (e.target !== canvas && !bodyShortcut)) return;
       if (k === "escape" && controller.locked) { document.exitPointerLock(); return; }
-      const explore = controller.mode === "explore";
-      if (e.altKey || e.metaKey) return;
-      if (explore && (k === "control" || k === "shift")) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (explore && modifier) {
+        e.preventDefault();
         controller.keys.add(k);
         invalidate();
         return;
       }
-      if (e.ctrlKey && !(explore && (walkKeys.includes(k) || k === " "))) return;
 
       if (explore && (k === "e" || k === "r" || /^[1-4]$/.test(k))) {
         if (!e.repeat && scratch.current.nearRecords) {
@@ -293,6 +295,7 @@ export default function CameraRig({
     const dt = Math.min(delta, 0.05),
       alpha = 1 - Math.exp(-7 * dt);
     const crouching = c.mode === "explore" && c.keys.has("shift");
+    const sprinting = c.mode === "explore" && !crouching && c.keys.has(sprintKey);
     const previousX = s.lastWalker.x, previousZ = s.lastWalker.z;
     const changedMode = s.mode !== c.mode;
     if (changedMode) {
@@ -348,7 +351,7 @@ export default function CameraRig({
       const length = Math.hypot(forward, side) || 1;
       forward /= length;
       side /= length;
-      const speed = crouching ? 1.25 : c.keys.has("control") ? 3.8 : 2.6;
+      const speed = crouching ? 1.25 : sprinting ? 3.8 : 2.6;
       c.position = moveWalker(
         c.position,
         (side * Math.cos(c.yaw) - forward * Math.sin(c.yaw)) * dt * speed,
@@ -411,7 +414,7 @@ export default function CameraRig({
     if (thirdPerson) {
       const walking = !changedMode && distance > 0.001 && s.jumpAt === null;
       s.walkPhase = walking ? (s.walkPhase + distance * Math.PI / 0.85) % (2 * Math.PI) : 0;
-      const running = walking && c.keys.has("control") && !crouching;
+      const running = walking && sprinting;
       const swing = Math.sin(s.walkPhase) * (crouching ? 0.27 : running ? 0.98 : 0.62);
       const armSwing = running ? swing * 0.5 : swing;
       const tuck = s.jumpAt === null ? 0 : Math.sin(Math.PI * Math.min(1, airborneTime / 0.625));

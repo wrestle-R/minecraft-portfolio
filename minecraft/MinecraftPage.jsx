@@ -328,7 +328,7 @@ export default function MinecraftPage() {
             {desktop ? <>
               {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
               {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Press E to retry playback" :
-                "Click strings · 1–4 select record · E play/pause · K kick") : "WASD walk · V camera"}
+                "Click strings · 1–4 select record · E play/pause · K kick") : "WASD walk · Hold Q to sprint · V camera"}
               {ballMoved && " · B reset ball"}{locked && " · Esc unlock"}
             </> : "Swipe up to follow the story"}
           </p>

@@ -1,6 +1,6 @@
 # Minecraft portfolio
 
-Russel Daniel Paul’s standalone Minecraft portfolio, copied from the Minecraft experience in [Portfolio](https://github.com/wrestle-R/Portfolio).
+I've been obsessed with Minecraft as of late, so I decided to rebuild my actual home in Minecraft and turn it into a portfolio.
 
 The same world opens at `/` and `/minecraft`. The back links and résumé link lead to [the main portfolio](https://russel.is-a.dev).
 

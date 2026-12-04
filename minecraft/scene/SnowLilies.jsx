@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { BufferGeometry, Float32BufferAttribute, MeshPhysicalMaterial, MeshDepthMaterial, DoubleSide, RGBADepthPacking } from "three";
-import { createLily } from "../data/lily";
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, MeshLambertMaterial, MeshDepthMaterial, RGBADepthPacking } from "three";
+import { createVoxelLily } from "../data/lily";
 
 const patches = [
-  { position: [3.3, -6, 17.6], scale: 0.28, rotation: -0.28 },
-  { position: [-3.1, -6, 18.4], scale: 0.24, rotation: 0.5 },
-  { position: [2.6, -6, 25.6], scale: 0.25, rotation: -0.65 },
+  { position: [2.7, -6, 18.1], scale: .21, rotation: -.45 },
+  { position: [3.05, -6, 18.7], scale: .16, rotation: .6 },
+  { position: [-2.65, -6, 17.4], scale: .18, rotation: .35 },
+  { position: [2.6, -6, 25.6], scale: .17, rotation: -.8 },
 ];
 
 // The same rooted bend is used by the visible surface and its shadow pass.
@@ -28,27 +29,32 @@ export default function SnowLilies() {
   const invalidate = useThree((state) => state.invalidate);
   const reduced = useRef(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const resources = useMemo(() => {
-    const lily = createLily();
+    const blocks = createVoxelLily();
+    const cube = new BoxGeometry();
+    const positions = [], normals = [], colors = [], indices = [];
+    blocks.forEach(({ position, size, color }, index) => {
+      const vertices = cube.attributes.position;
+      for (let i = 0; i < vertices.count; i++) {
+        positions.push(vertices.getX(i) * size + position[0], vertices.getY(i) * size + position[1], vertices.getZ(i) * size + position[2]);
+        normals.push(cube.attributes.normal.getX(i), cube.attributes.normal.getY(i), cube.attributes.normal.getZ(i));
+        colors.push(...color);
+      }
+      for (const vertex of cube.index.array) indices.push(vertex + index * vertices.count);
+    });
+    cube.dispose();
     const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new Float32BufferAttribute(lily.positions, 3));
-    geometry.setAttribute("color", new Float32BufferAttribute(lily.colors, 3));
-    geometry.setIndex(lily.indices);
-    geometry.computeVertexNormals();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     geometry.boundingSphere.radius += .4;
     const plants = patches.map((_, index) => {
       const uniforms = { uTime: { value: 0 }, uPhase: { value: index * 2.1 } };
-      const material = swayMaterial(new MeshPhysicalMaterial({
+      const material = swayMaterial(new MeshLambertMaterial({
         vertexColors: true,
-        side: DoubleSide,
-        roughness: .64,
-        metalness: 0,
-        sheen: .3,
-        sheenRoughness: .7,
-        clearcoat: .06,
-        clearcoatRoughness: .55,
       }), uniforms);
-      const depth = swayMaterial(new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide }), uniforms);
+      const depth = swayMaterial(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), uniforms);
       return { uniforms, material, depth };
     });
     return { geometry, plants };

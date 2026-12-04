@@ -92,15 +92,15 @@ export function createLily() {
         const vein = Math.exp(-v * v * 120) * .15;
         return mix3([.08, .22, .065], [.26, .43, .13], .25 + .4 * u + vein);
       }
-      let c = mix3([.68, .11, .28], [.94, .65, .72], smooth(.35, .95, edge));
-      c = mix3(c, [.96, .86, .79], smooth(.87, 1, edge) * .7);
+      let c = mix3([.72, .42, .43], [.94, .88, .75], smooth(.35, .95, edge));
+      c = mix3(c, [.96, .93, .83], smooth(.87, 1, edge) * .7);
       const throat = (1 - smooth(.08, .42, u)) * (1 - smooth(.05, .5, edge));
-      c = mix3(c, [.69, .71, .24], throat);
+      c = mix3(c, [.63, .59, .25], throat);
       const vein = .025 * Math.cos(v * 42 + u * 3) * Math.sin(u * Math.PI);
       c = c.map(n => clamp(n + vein));
       for (const spot of spots) {
         const d = Math.hypot((u - spot[0]) * .8, (v - spot[1]) * .35);
-        if (d < spot[2]) c = mix3(c, [.28, .055, .1], (1 - smooth(spot[2] * .5, spot[2], d)) * .75);
+        if (d < spot[2]) c = mix3(c, [.48, .25, .23], (1 - smooth(spot[2] * .5, spot[2], d)) * .75);
       }
       return c;
     });
@@ -144,9 +144,7 @@ export function createLily() {
   const root = [.12, -2.55, -.35], bud = [.23, 1.2, -.3];
   stem(root, [.1, -.6, -.35], bud, .027);
   const flowers = [
-    {center: [-.52,.8,0], axis: [-.72,.28,.63], length: 1.15},
-    {center: [.52,.18,.28], axis: [.3,.02,.95], length: 1.2},
-    {center: [-.6,-.85,.12], axis: [-.42,-.5,.75], length: 1.05},
+    {center: [.16,.25,0], axis: [-.18,.58,.8], length: 1.1},
   ];
   for (const f of flowers) {
     stem([.13,f.center[1]-.5,-.34], [f.center[0]*.6,f.center[1]-.35,-.32], f.center, .019);
@@ -160,4 +158,38 @@ export function createLily() {
   addLeaf([.12,-1.75,-.35],[.65,.4,.35],2.7,.76);
   ellipsoid([bud[0]+.04,bud[1]+.25,bud[2]+.02], [.12,.13,.4], [.43,.56,.2], frame([0,0,0],[.15,.98,.1]));
   return {positions: new Float32Array(positions), colors: new Float32Array(colors), indices};
+}
+
+// Sample the source petal surfaces onto the same small block grid as the world.
+// Palette quantization keeps the flower readable instead of producing noisy pixels.
+export function createVoxelLily() {
+  const source = createLily();
+  const cell = .17;
+  const voxels = new Map();
+  for (let i = 0; i < source.positions.length; i += 3) {
+    const x = Math.round(source.positions[i] / cell);
+    const y = Math.round(source.positions[i + 1] / cell);
+    const z = Math.round(source.positions[i + 2] / cell);
+    const key = `${x},${y},${z}`;
+    const voxel = voxels.get(key) || { x, y, z, r: 0, g: 0, b: 0, n: 0 };
+    voxel.r += source.colors[i];
+    voxel.g += source.colors[i + 1];
+    voxel.b += source.colors[i + 2];
+    voxel.n++;
+    voxels.set(key, voxel);
+  }
+  const linear = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4);
+  const palette = [
+    [.91,.88,.76], [.79,.76,.60], [.94,.91,.82],
+    [.76,.53,.49], [.65,.39,.37], [.82,.66,.57],
+    [.25,.36,.18], [.34,.44,.22], [.17,.28,.14], [.57,.51,.25],
+  ].map(color => color.map(linear));
+  return Array.from(voxels.values(), voxel => {
+    const average = [voxel.r / voxel.n, voxel.g / voxel.n, voxel.b / voxel.n];
+    const color = palette.reduce((best, next) => {
+      const distance = c => c.reduce((sum, n, i) => sum + (n - average[i]) ** 2, 0);
+      return distance(next) < distance(best) ? next : best;
+    });
+    return { position: [voxel.x * cell, voxel.y * cell, voxel.z * cell], color, size: cell };
+  });
 }

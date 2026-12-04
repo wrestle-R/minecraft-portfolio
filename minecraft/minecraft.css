@@ -114,29 +114,36 @@
 }
 .mc-gesture-hint {
   position: absolute;
+  z-index: 15;
   pointer-events: none;
-  bottom: 28px;
+  bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: min(740px, calc(100% - 530px));
   margin: 0;
+  padding: 7px 11px;
   color: #fff4dd;
-  text-shadow:
-    0 1px 5px #000,
-    0 1px 2px #000;
-  font:
-    11px Monocraft,
-    monospace;
-  white-space: nowrap;
-  animation: mc-hint 9s forwards;
+  background: #252019f2;
+  border: 1px solid #b7976173;
+  box-shadow: 0 2px 6px #0006;
+  font: 12px/1.5 Monocraft, monospace;
+  text-align: center;
 }
-@keyframes mc-hint {
-  0%,
-  65% {
-    opacity: 1;
+@media (max-width: 960px) {
+  .mc-gesture-hint {
+    bottom: max(70px, calc(env(safe-area-inset-bottom) + 54px));
+    max-width: calc(100% - 32px);
   }
-  100% {
-    opacity: 0;
-    visibility: hidden;
+}
+@media (hover: none), (pointer: coarse) {
+  .mc-gesture-hint {
+    bottom: max(25px, env(safe-area-inset-bottom));
+    left: max(16px, env(safe-area-inset-left));
+    transform: none;
+    max-width: calc(100% - 88px);
+    font-size: 11px;
+    text-align: left;
   }
 }
 .mc-reader-shortcut {
@@ -620,9 +627,6 @@
     grid-row: 2;
     grid-column: 3;
   }
-  .mc-gesture-hint {
-    display: none;
-  }
 }
 @media (max-width: 700px) {
   .mc-explore-toggle {
@@ -631,9 +635,6 @@
   .mc-music,
   .mc-touch-controls {
     right: 16px;
-  }
-  .mc-gesture-hint {
-    display: none;
   }
   .mc-panel-body {
     padding: 24px 20px;
@@ -683,9 +684,6 @@
   .mc-scene {
     animation: none;
   }
-  .mc-gesture-hint {
-    display: none;
-  }
 }
 
 .mc-chapter-caption {
@@ -709,7 +707,6 @@
   color: #fff4dd;
 }
 .mc-chapter-caption button:hover { background: #413727; }
-.mc-gesture-hint { animation: none; bottom: 29px; }
 .mc-swipe-hint { display: none; }
 @media (pointer: coarse) {
   .mc-mouse-hint { display: none; }
@@ -719,16 +716,6 @@
   .mc-touch-controls { display: none; }
   .mc-chapter-caption { bottom: 103px; }
   .mc-chapter-caption button { font-size: 12px; line-height: 1.6; }
-  .mc-gesture-hint { display: block; bottom: max(32px, env(safe-area-inset-bottom)); left: 20px; transform: none; font-size: 9px; }
-}
-
-@media (max-width: 700px), (pointer: coarse) {
-  .mc-explore-toggle ~ .mc-gesture-hint {
-    top: max(67px, calc(env(safe-area-inset-top) + 55px));
-    bottom: auto;
-    left: 50%;
-    transform: translateX(-50%);
-  }
 }
 
 /* Long tool names remain readable inside the scrollable details panel. */

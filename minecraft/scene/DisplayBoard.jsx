@@ -1,7 +1,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { CanvasTexture, SRGBColorSpace, LinearMipmapLinearFilter } from "three";
-import contactPoster from "../assets/textures/contact-snow-ink.png";
+import contactPoster from "../assets/textures/contact-snow-ink.webp?inline";
 
 export default function DisplayBoard({
   position,
@@ -29,7 +29,8 @@ export default function DisplayBoard({
     texture.colorSpace = SRGBColorSpace;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.anisotropy = 8;
-    function paint(picture) {
+    let picture = null;
+    function paint() {
       if (cancelled) return;
       const w = 1280,
         h = canvas.height / 2;
@@ -53,25 +54,31 @@ export default function DisplayBoard({
         ctx.fillStyle = "#796343";
         ctx.font = "22px Monocraft, monospace";
         ctx.fillText(lost ? "RETURN TO SPAWN" : "EXPLORE     BUILD     LEARN", w / 2, 352);
-      } else if (picture) {
+      } else if (contact) {
         ctx.save();
-        ctx.scale(w / picture.width, h / picture.height);
-        ctx.drawImage(picture, 0, 0);
-        // Use the poster's blank sky as the paper behind the live lettering.
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(94, 116, 1330, 370);
-        ctx.clip();
-        for (let row = 0; row < 4; row++) {
-          const mirrored = row % 2 === 1;
+        ctx.scale(w / 2048, h / 768);
+        if (picture) {
+          ctx.drawImage(picture, 0, 0);
+          // Use the poster's blank sky as the paper behind the live lettering.
           ctx.save();
-          ctx.translate(94, 116 + (row + Number(mirrored)) * 100);
-          ctx.scale(1, mirrored ? -1 : 1);
-          ctx.drawImage(picture, 94, 8, 1330, 100, 0, 0, 1330, 100);
+          ctx.beginPath();
+          ctx.rect(94, 116, 1330, 370);
+          ctx.clip();
+          for (let row = 0; row < 4; row++) {
+            const mirrored = row % 2 === 1;
+            ctx.save();
+            ctx.translate(94, 116 + (row + Number(mirrored)) * 100);
+            ctx.scale(1, mirrored ? -1 : 1);
+            ctx.drawImage(picture, 94, 8, 1330, 100, 0, 0, 1330, 100);
+            ctx.restore();
+          }
           ctx.restore();
+          ctx.drawImage(picture, 1100, 420, 410, 66, 1592, 542, 410, 66);
+        } else {
+          ctx.strokeStyle = "#b39d78";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(47, 39, 1954, 690);
         }
-        ctx.restore();
-        ctx.drawImage(picture, 1100, 420, 410, 66, 1592, 542, 410, 66);
         ctx.fillStyle = "#232620";
         ctx.font = "33px Monocraft, monospace";
         ctx.fillText("HAVE AN IDEA?", 109, 147);
@@ -93,25 +100,19 @@ export default function DisplayBoard({
       setMap(texture);
       invalidate();
     }
-    let picture;
     if (contact) {
-      picture = new Image();
-      picture.onload = () => paint(picture);
-      picture.onerror = () => paint();
-      picture.src = contactPoster;
+      const artwork = new Image();
+      artwork.src = contactPoster;
+      artwork.decode().then(() => {
+        picture = artwork;
+        paint();
+      }, () => {});
     }
     paint();
-    document.fonts.load("32px Monocraft").then(
-      () => paint(picture?.complete && picture.naturalWidth ? picture : null),
-      () => paint(),
-    );
+    document.fonts.load("32px Monocraft").then(paint, () => {});
     return () => {
       cancelled = true;
       texture.dispose();
-      if (picture) {
-        picture.onload = null;
-        picture.onerror = null;
-      }
     };
   }, [title, entrance, contact, lost, invalidate]);
   return (

@@ -84,15 +84,15 @@ export default function MinecraftPage() {
   const [staticView, setStaticView] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const recordPlayer = useRecordPlayer(controller, mode === "explore" && !staticView);
-  const fullscreenSprint = useFullscreenSprint(root, scene, controller, desktop && !staticView);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [slow, setSlow] = useState(false);
+  const recordPlayer = useRecordPlayer(controller, mode === "explore" && ready && !staticView);
+  const fullscreenSprint = useFullscreenSprint(root, scene, controller, desktop && ready && !staticView);
   const [chapter, setChapter] = useState(0);
   const [exhibit, setExhibit] = useState(-1);
   const [readerSection, setReaderSection] = useState(null);
   const entry = (chapter === 2 ? portfolio.projects : chapter === 3 ? portfolio.experiences : [])[exhibit];
-  const
-    [ready, setReady] = useState(false),
-    [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [download, setDownload] = useState({ loaded: 0, total: 0 });
   const downloadCallback = useCallback(({ loaded, total }) => {
@@ -158,7 +158,7 @@ export default function MinecraftPage() {
   const failure = useCallback((message, reload = false) => {
     reloadOnRetry.current = reload;
     setError(message);
-    setStaticView(true);
+    setReady(false);
   }, []);
   useEffect(() => {
     const title = document.title;
@@ -184,16 +184,10 @@ export default function MinecraftPage() {
     return () => mq.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (staticView || ready) return;
-    const timeout = setTimeout(
-      () =>
-        failure(
-          "The world is taking longer than expected. Read the portfolio here, or retry the 3D view.",
-        ),
-      25000,
-    );
+    if (staticView || ready || error) return;
+    const timeout = setTimeout(() => setSlow(true), 25000);
     return () => clearTimeout(timeout);
-  }, [staticView, ready, attempt, failure]);
+  }, [staticView, ready, attempt, error]);
   function readPortfolio(section) {
     setReaderSection(typeof section === "string" ? section : null);
     focusReader.current = true;
@@ -214,10 +208,15 @@ export default function MinecraftPage() {
     }
     focusWorld.current = true;
     setError("");
+    setSlow(false);
     setReady(false);
     setDownload({ loaded: 0, total: 0 });
     setAttempt((a) => a + 1);
     setStaticView(false);
+  }
+  function retryWorld() {
+    if (slow && !error) window.location.reload();
+    else showWorld();
   }
   useEffect(() => {
     if (!ready || staticView || !focusWorld.current) return;
@@ -225,12 +224,12 @@ export default function MinecraftPage() {
     focusWorld.current = false;
   }, [ready, staticView, mode]);
   useEffect(() => {
-    if (staticView) {
+    if (staticView || !ready) {
       lockPending.current = false;
       if (document.pointerLockElement) document.exitPointerLock();
       controller.keys.clear();
     }
-  }, [staticView, controller]);
+  }, [staticView, ready, controller]);
   return (
     <main
       ref={root}
@@ -247,11 +246,6 @@ export default function MinecraftPage() {
       )}
       {staticView ? (
         <div className="mc-static" tabIndex={-1}>
-          {error && (
-            <div role="status" className="mc-error">
-              {error} <button onClick={showWorld}>Retry 3D ↗</button>
-            </div>
-          )}
           <div className="mc-static-intro">
             <span className="mc-eyebrow">THE PERSON BEHIND THE BLOCKS</span>
             <h1 ref={readerHeading} tabIndex={-1}>
@@ -284,7 +278,7 @@ export default function MinecraftPage() {
         </div>
       ) : (
         <>
-          <div ref={scene} onClick={desktop && resumeMouse ? startExploring : undefined} className="mc-scene" data-mode={mode} inert={!ready}>
+          {!error && <div ref={scene} onClick={desktop && resumeMouse ? startExploring : undefined} className="mc-scene" data-mode={mode} inert={!ready}>
             <SceneBoundary key={attempt} onFailure={failure}>
               <Suspense fallback={null}>
                 <HouseScene
@@ -303,9 +297,15 @@ export default function MinecraftPage() {
                 />
               </Suspense>
             </SceneBoundary>
-          </div>
+          </div>}
           {!ready && (
-            <LoadingScreen download={download} onRead={readPortfolio} />
+            <LoadingScreen
+              download={download}
+              slow={slow}
+              error={error}
+              onRetry={slow || error ? retryWorld : undefined}
+              onRead={readPortfolio}
+            />
           )}
           {ready && <>
           {desktop && !locked && fullscreenSprint.supported && (

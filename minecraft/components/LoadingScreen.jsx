@@ -1,13 +1,13 @@
-export default function LoadingScreen({ download, onRead }) {
+export default function LoadingScreen({ download, slow, error, onRetry, onRead }) {
   const progress = download.total > 0
     ? Math.min(100, Math.round((download.loaded / download.total) * 100))
     : null;
   const preparing = progress === 100;
-  const status = preparing
-    ? "Preparing your world…"
-    : progress === null
-      ? "Opening your world…"
-      : "Loading terrain…";
+  const status = error ? "3D loading stopped"
+    : slow ? "Still loading your world…"
+    : preparing ? "Preparing your world…"
+    : progress === null ? "Opening your world…"
+    : "Loading terrain…";
 
   return (
     <section className="mc-loading" aria-label="Loading the Minecraft portfolio">
@@ -26,7 +26,7 @@ export default function LoadingScreen({ download, onRead }) {
           <div className="mc-loading-status" role="status" aria-live="polite">
             {status}
           </div>
-          <div
+          {!error && <div
             className={`mc-loading-progress ${progress === null || preparing ? "is-indeterminate" : ""}`}
             role="progressbar"
             aria-label={preparing ? "Preparing the scene" : "World download"}
@@ -36,13 +36,16 @@ export default function LoadingScreen({ download, onRead }) {
             aria-valuetext={preparing || progress === null ? status : `${progress}% downloaded`}
           >
             <span style={{ width: progress === null || preparing ? undefined : `${progress}%` }} />
-          </div>
+          </div>}
           <p className="mc-loading-detail">
-            {preparing ? "Lighting the lanterns. Making yourself at home." : progress === null ? "Gathering the last few blocks" : `${progress}% of the world downloaded`}
+            {error || (preparing ? "Lighting the lanterns. Making yourself at home." : progress === null ? "Gathering the last few blocks" : `${progress}% of the world downloaded`)}
           </p>
-          <button className="mc-loading-button" onClick={onRead}>
-            Read portfolio instead <span aria-hidden="true">↗</span>
-          </button>
+          <div className="mc-loading-actions">
+            {onRetry && <button type="button" className="mc-loading-button" onClick={onRetry}>Retry 3D</button>}
+            <button type="button" className="mc-loading-button" onClick={onRead}>
+              Read portfolio instead <span aria-hidden="true">↗</span>
+            </button>
+          </div>
         </div>
       </div>
       <footer className="mc-loading-footer" aria-hidden="true">

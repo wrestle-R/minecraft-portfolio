@@ -31,7 +31,7 @@ No environment variables or API credentials are required.
 - Click a record sleeve or press 1–4 to select a disc. R cycles through the discs, and E plays or pauses. The four records load from the MP3 filenames in [records.js](minecraft/data/records.js).
 - At the journal lectern, click the page arrows or use `[` and `]` to flip. **Read post** opens the full article.
 - The speaker button toggles footsteps on snow, stone, and wood.
-- Choose **Read portfolio** on desktop or **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view, and it also appears when 3D cannot load.
+- Choose **Read portfolio** on desktop or **Read an accessible version** for the complete text portfolio. Reduced-motion visitors start in this view. If the 3D world stalls, the loading screen lets you retry or open the text portfolio.
 
 ## Source and deployment
 

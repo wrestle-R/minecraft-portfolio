@@ -54,11 +54,36 @@ export default function DisplayBoard({
         ctx.font = "22px Monocraft, monospace";
         ctx.fillText(lost ? "RETURN TO SPAWN" : "EXPLORE     BUILD     LEARN", w / 2, 352);
       } else if (picture) {
-        ctx.drawImage(picture, 0, 0, w, h);
-        // Cover the printed workbench link with the blank paper from the sky.
-        ctx.drawImage(picture, 1100, 420, 410, 66,
-          1592 * w / picture.width, 542 * h / picture.height,
-          410 * w / picture.width, 66 * h / picture.height);
+        ctx.save();
+        ctx.scale(w / picture.width, h / picture.height);
+        ctx.drawImage(picture, 0, 0);
+        // Use the poster's blank sky as the paper behind the live lettering.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(94, 116, 1330, 370);
+        ctx.clip();
+        for (let row = 0; row < 4; row++) {
+          const mirrored = row % 2 === 1;
+          ctx.save();
+          ctx.translate(94, 116 + (row + Number(mirrored)) * 100);
+          ctx.scale(1, mirrored ? -1 : 1);
+          ctx.drawImage(picture, 94, 8, 1330, 100, 0, 0, 1330, 100);
+          ctx.restore();
+        }
+        ctx.restore();
+        ctx.drawImage(picture, 1100, 420, 410, 66, 1592, 542, 410, 66);
+        ctx.fillStyle = "#232620";
+        ctx.font = "33px Monocraft, monospace";
+        ctx.fillText("HAVE AN IDEA?", 109, 147);
+        ctx.fillStyle = "#4c5438";
+        ctx.fillRect(109, 177, 76, 14);
+        ctx.fillStyle = "#22241f";
+        ctx.font = "185px Monocraft, monospace";
+        ctx.fillText(title, 109, 393, 1305);
+        ctx.fillStyle = "#404631";
+        ctx.font = "49px Monocraft, monospace";
+        ctx.fillText("Good things start with a hello.", 109, 473, 1305);
+        ctx.restore();
       } else {
         ctx.fillStyle = "#332d24";
         ctx.font = "100px Monocraft, monospace";
@@ -76,7 +101,7 @@ export default function DisplayBoard({
       picture.src = contactPoster;
     }
     paint();
-    Promise.all([document.fonts.load("32px Monocraft"), document.fonts.load("600 58px Inter")]).then(
+    document.fonts.load("32px Monocraft").then(
       () => paint(picture?.complete && picture.naturalWidth ? picture : null),
       () => paint(),
     );

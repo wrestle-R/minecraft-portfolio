@@ -1,10 +1,3 @@
-@font-face {
-  font-family: Monocraft;
-  src: url("./assets/fonts/Monocraft.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 .mc-root {
   --mc-paper: #f7f5ee;
   --mc-ink: #292e2b;
@@ -17,7 +10,6 @@
   overflow: hidden;
   color: var(--mc-ink);
   background: var(--mc-paper);
-  font-family: Inter, sans-serif;
   font-size: 16px;
   line-height: 1.6;
 }
@@ -222,7 +214,7 @@
 .mc-loading-intro {
   margin: 28px 0 0;
   color: #d6dacd;
-  font: 14px/1.9 Inter, sans-serif;
+  font: 14px/1.9 Monocraft, monospace;
   text-shadow: 0 2px 8px #000;
 }
 .mc-loading-controls { width: min(100%, 350px); margin: 66px auto 0; }
@@ -266,7 +258,7 @@
 .mc-loading-detail {
   min-height: 36px;
   margin: 14px 0 22px;
-  font: 11px/1.8 Inter, sans-serif;
+  font: 11px/1.8 Monocraft, monospace;
   color: #b6c2b7;
 }
 .mc-loading-actions { display: grid; gap: 8px; }
@@ -895,7 +887,7 @@
   .mc-workbench .mc-contact-invite { padding: 10px 12px; gap: 8px; }
   .mc-workbench .mc-contact-invite h3 { margin-top: 4px; }
 }
-.mc-crosshair { position: absolute; z-index: 16; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; color: white; font: 26px/1 monospace; text-shadow: 0 1px 2px #000; }
+.mc-crosshair { position: absolute; z-index: 16; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; color: white; font: 26px/1 Monocraft, monospace; text-shadow: 0 1px 2px #000; }
 .mc-pointer-locked .mc-chapter-caption, .mc-pointer-locked .mc-explore-toggle, .mc-pointer-locked .mc-music { visibility: hidden; }
 .mc-company-logo { display: block; max-width: 200px; max-height: 58px; object-fit: contain; object-position: left center; margin-bottom: 22px; }
 .mc-welcome-panel,
@@ -978,7 +970,7 @@
 .mc-chapter-caption button { pointer-events: auto; }
 .mc-chapter-caption > span { color: #e2c492; }
 .mc-chapter-caption h2 { margin: 5px 0; font: 18px/1.25 Monocraft, monospace; }
-.mc-chapter-caption p, .mc-chapter-caption small { margin: 4px 0 0; font: 14px/1.4 Inter, sans-serif; }
+.mc-chapter-caption p, .mc-chapter-caption small { margin: 4px 0 0; font: 14px/1.5 Monocraft, monospace; }
 .mc-chapter-caption small { color: #e2c492; }
 @media (max-width: 700px) {
   .mc-chapter-caption { bottom: 75px; width: 88vw; padding: 8px 12px; }
@@ -1060,7 +1052,7 @@
 }
 .mc-jump-warning img { image-rendering: pixelated; }
 .mc-jump-warning strong { display: block; color: #ffd68a; font: 15px/1.5 Monocraft, monospace; }
-.mc-jump-warning span { display: block; color: #faf4e9; font: 13px/1.5 Inter, sans-serif; }
+.mc-jump-warning span { display: block; color: #faf4e9; font: 13px/1.5 Monocraft, monospace; }
 @media (prefers-reduced-motion: no-preference) {
   .mc-jump-warning { animation: mc-warning-arrive 180ms ease-out; }
   @keyframes mc-warning-arrive { from { opacity: 0; transform: translateX(12px); } }

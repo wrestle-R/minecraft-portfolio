@@ -15,12 +15,12 @@ function writeLines(ctx, text, x, y, width, leading) {
   for (const word of text.split(" ")) {
     const next = line ? line + " " + word : word;
     if (line && ctx.measureText(next).width > width) {
-      ctx.fillText(line, x, y);
+      ctx.fillText(line, x, y, width);
       y += leading;
       line = word;
     } else line = next;
   }
-  ctx.fillText(line, x, y);
+  ctx.fillText(line, x, y, width);
 }
 
 function Page({ entry, book }) {
@@ -53,17 +53,17 @@ function Page({ entry, book }) {
           ctx.drawImage(img, 46, 112, img.naturalWidth * scale, img.naturalHeight * scale);
         }
         ctx.fillStyle = "#302a20";
-        ctx.font = "bold 54px sans-serif";
+        ctx.font = "52px Monocraft, monospace";
         writeLines(ctx, entry.company, 46, 296, 510, 64);
-        ctx.font = "38px sans-serif";
+        ctx.font = "36px Monocraft, monospace";
         writeLines(ctx, entry.role, 46, 456, 490, 48);
         ctx.fillStyle = "#765238";
         ctx.font = "30px Monocraft, monospace";
         ctx.fillText(entry.period, 634, 70, 516);
         ctx.fillRect(634, 106, 516, 4);
         ctx.fillStyle = "#332d21";
-        ctx.font = "48px sans-serif";
-        writeLines(ctx, entry.summary, 634, 212, 508, 59);
+        ctx.font = "44px Monocraft, monospace";
+        writeLines(ctx, entry.summary, 634, 196, 508, 57);
       } else {
         if (img.naturalWidth) {
           const scale = Math.min(1176 / img.naturalWidth, 594 / img.naturalHeight);
@@ -83,7 +83,7 @@ function Page({ entry, book }) {
     img.onload = paint;
     img.src = book ? entry.logo : preview(entry, "dark");
     paint();
-    document.fonts.load("32px Monocraft").then(paint);
+    document.fonts.load("32px Monocraft").then(paint, () => {});
     return () => { live = false; img.onload = null; texture.dispose(); };
   }, [entry, book, invalidate]);
   return <mesh position={[0,0,0.105]}>

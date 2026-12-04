@@ -58,17 +58,17 @@ function paintSpread(canvas, index) {
   ctx.lineTo(1315, 154);
   ctx.stroke();
   ctx.fillStyle = "#32281c";
-  ctx.font = "bold 83px Georgia, serif";
+  ctx.font = "76px Monocraft, monospace";
   ctx.fillText("Notes by", 76, 326);
   ctx.fillText("Russel", 76, 420);
-  ctx.font = "34px Inter, sans-serif";
+  ctx.font = "34px Monocraft, monospace";
   ctx.fillText(date, 79, 528);
-  ctx.font = "bold 63px Georgia, serif";
+  ctx.font = "54px Monocraft, monospace";
   const titleLines = wrapText(ctx, title, 534);
-  titleLines.forEach((line, n) => ctx.fillText(line, 783, 256 + n * 72));
-  const summaryY = 306 + titleLines.length * 72;
-  ctx.font = "43px Inter, sans-serif";
-  wrapText(ctx, summary, 535).forEach((line, n) => ctx.fillText(line, 785, summaryY + n * 55));
+  titleLines.forEach((line, n) => ctx.fillText(line, 783, 246 + n * 64, 534));
+  const summaryY = 286 + titleLines.length * 64;
+  ctx.font = "38px Monocraft, monospace";
+  wrapText(ctx, summary, 535).forEach((line, n) => ctx.fillText(line, 785, summaryY + n * 49, 535));
   ctx.fillStyle = "#694d31";
   ctx.font = "33px Monocraft, monospace";
   if (index > 0) ctx.fillText("‹ Previous", 79, 834);
@@ -107,9 +107,7 @@ export default function BlogLectern({ controller }) {
       invalidate();
     }
     redraw();
-    Promise.allSettled([document.fonts.load("33px Monocraft"), document.fonts.load("43px Inter")]).then(
-      redraw,
-    );
+    document.fonts.load("33px Monocraft").then(redraw, () => {});
     return () => {
       live = false;
       spread.dispose();

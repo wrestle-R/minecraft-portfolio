@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Color, Matrix4 } from "three";
 
 // Each row is a block center, its dimensions, and its color.
-export default function VoxelBlocks({ blocks }) {
+export default function VoxelBlocks({ blocks, children }) {
   const mesh = useRef(null);
   useLayoutEffect(() => {
     const matrix = new Matrix4();
@@ -18,6 +18,6 @@ export default function VoxelBlocks({ blocks }) {
   }, [blocks]);
   return <instancedMesh ref={mesh} args={[null, null, blocks.length]} receiveShadow>
     <boxGeometry />
-    <meshLambertMaterial />
+    {children ?? <meshLambertMaterial />}
   </instancedMesh>;
 }

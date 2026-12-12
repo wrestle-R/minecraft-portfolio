@@ -1,5 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { recordSource } from "../data/exhibitLayout";
 import { records } from "../data/records";
+
+function createDeckAudio() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  const context = new Context();
+  const player = new Audio();
+  player.loop = true;
+  const source = context.createMediaElementSource(player);
+  const gain = context.createGain();
+  const speaker = context.createPanner();
+  speaker.panningModel = "HRTF";
+  speaker.distanceModel = "linear";
+  speaker.refDistance = 2.5;
+  speaker.maxDistance = 13;
+  speaker.positionX.value = recordSource[0];
+  speaker.positionY.value = recordSource[1];
+  speaker.positionZ.value = recordSource[2];
+  source.connect(gain).connect(speaker).connect(context.destination);
+
+  const listener = context.listener;
+  function listen(position, forward, up) {
+    listener.positionX.value = position.x;
+    listener.positionY.value = position.y;
+    listener.positionZ.value = position.z;
+    listener.forwardX.value = forward.x;
+    listener.forwardY.value = forward.y;
+    listener.forwardZ.value = forward.z;
+    listener.upX.value = up.x;
+    listener.upY.value = up.y;
+    listener.upZ.value = up.z;
+  }
+  function dispose() {
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    context.close().catch(() => {});
+  }
+  return { player, context, gain: gain.gain, listen, dispose };
+}
 
 export default function useRecordPlayer(controller, exploring) {
   const audio = useRef(null);
@@ -11,93 +50,75 @@ export default function useRecordPlayer(controller, exploring) {
   const [near, setNear] = useState(false);
   const [error, setError] = useState(false);
 
-  const pause = useCallback(() => {
-    request.current++;
-    audio.current?.pause();
-    setPlaying(false);
-  }, []);
-
-  const play = useCallback(() => {
-    if (!near) return;
-    const { audio: url } = records[selected.current];
-    if (!url) return;
-    if (!audio.current) {
-      audio.current = new Audio();
-      audio.current.loop = true;
-    }
-    const player = audio.current;
-    player.volume = loaded.current === selected.current ? 0.38 : 0;
-    if (player.getAttribute("src") !== url) player.src = url;
+  const select = useCallback(async (next) => {
+    // Walking out of range disables the controls, never the music.
+    if (!exploring || !near || !records[next]) return;
+    const url = records[next].audio;
+    if (!url) { setError(true); return; }
     const token = ++request.current;
     setError(false);
-    player.play().then(
-      () => {
-        if (request.current === token) setPlaying(true);
-      },
-      () => {
-        if (request.current !== token) return;
-        setPlaying(false);
-        setError(true);
-      },
-    );
-  }, [near]);
-
-  const select = useCallback(
-    (next) => {
-      if (!near || next === selected.current) return;
-      const wasPlaying = audio.current && !audio.current.paused;
-      pause();
-      selected.current = next;
-      loaded.current = null;
-      setIndex(next);
-      setError(false);
-      if (wasPlaying) play();
-    },
-    [near, pause, play],
-  );
-
-  const land = useCallback((index) => {
-    if (index !== selected.current || loaded.current === index) return;
-    loaded.current = index;
-    const player = audio.current;
-    if (player && player.getAttribute("src") === records[index].audio) {
-      if (player.readyState >= 1) player.currentTime = 0;
-      player.volume = 0.38;
+    try {
+      // Start within the original key/click gesture. A new disc stays silent
+      // until the animation puts it on the spindle.
+      audio.current ??= createDeckAudio();
+      controller.updateRecordListener = audio.current.listen;
+      const { player, context, gain } = audio.current;
+      if (next !== selected.current) {
+        loaded.current = null;
+        selected.current = next;
+        setIndex(next);
+      }
+      gain.cancelScheduledValues(context.currentTime);
+      gain.value = loaded.current === next ? 0.38 : 0;
+      if (player.getAttribute("src") !== url) player.src = url;
+      await Promise.all([context.resume(), player.play()]);
+      if (request.current === token) setPlaying(true);
+    } catch {
+      if (request.current !== token) return;
+      setPlaying(false);
+      setError(true);
     }
+  }, [controller, exploring, near]);
+
+  const play = useCallback(() => select(selected.current), [select]);
+
+  const land = useCallback((disc) => {
+    if (disc !== selected.current || loaded.current === disc) return;
+    loaded.current = disc;
+    if (!audio.current) return;
+    const { player, context, gain } = audio.current;
+    if (player.readyState >= 1) player.currentTime = 0;
+    gain.setTargetAtTime(0.38, context.currentTime, 0.018);
   }, []);
 
-  const toggle = useCallback(() => {
-    if (audio.current && !audio.current.paused) pause();
-    else play();
-  }, [pause, play]);
+  useEffect(() => {
+    controller.handleRecordKey = key => {
+      if (key === "r") select((selected.current + 1) % records.length);
+      else if (/^[1-4]$/.test(key)) select(Number(key) - 1);
+    };
+    return () => { controller.handleRecordKey = null; };
+  }, [controller, select]);
 
   useEffect(() => {
-    controller.handleRecordKey = (key) => {
-      if (key === "e") toggle();
-      else if (key === "r") select((selected.current + 1) % records.length);
-      else select(Number(key) - 1);
+    if (!exploring) {
+      setPlaying(false);
+      setError(false);
+      return;
+    }
+    const visibility = () => {
+      const context = audio.current?.context;
+      if (context) (document.hidden ? context.suspend() : context.resume()).catch(() => {});
     };
-    return () => {
-      controller.handleRecordKey = null;
-    };
-  }, [controller, select, toggle]);
-
-  useEffect(() => {
-    if (!exploring || !near) pause();
-  }, [exploring, near, pause]);
-
-  useEffect(() => {
-    const hide = () => {
-      if (document.hidden) pause();
-    };
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
       request.current++;
-      audio.current?.pause();
+      controller.updateRecordListener = null;
+      document.removeEventListener("visibilitychange", visibility);
+      audio.current?.dispose();
       audio.current = null;
-      document.removeEventListener("visibilitychange", hide);
+      loaded.current = selected.current;
     };
-  }, [pause]);
+  }, [controller, exploring]);
 
-  return { index, record: records[index], playing, near, setNear, error, select, toggle, land };
+  return { index, record: records[index], playing, near, setNear, error, select, play, land };
 }

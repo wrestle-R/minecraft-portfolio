@@ -184,7 +184,7 @@ export default function CameraRig({
         return;
       }
 
-      if (explore && (k === "e" || k === "r" || /^[1-4]$/.test(k))) {
+      if (explore && (k === "r" || /^[1-4]$/.test(k))) {
         if (!e.repeat && scratch.current.nearRecords) {
           e.preventDefault();
           controller.handleRecordKey?.(k);
@@ -479,6 +479,12 @@ export default function CameraRig({
         camera.lookAt(eye.x, eye.y - (crouching ? 0.71 : 0.35), eye.z);
       }
     }
+    // Use the final viewpoint, including crouch and the third-person camera arm.
+    c.updateRecordListener?.(
+      camera.position,
+      s.target.set(0, 0, -1).applyQuaternion(camera.quaternion),
+      s.position.set(0, 1, 0).applyQuaternion(camera.quaternion),
+    );
     s.frames++;
     if (s.frames === 2) onReady();
     const moving = walkKeys.some(key => c.keys.has(key)) || lookKeys.some(key => c.keys.has(key))

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOUSE } from "../data/layout.js";
-import { floorAt, moveWalker, placeWalker } from "./navigation.js";
+import { recordSource } from "../data/exhibitLayout.js";
+import { cameraClearsObstacles, floorAt, moveWalker, placeWalker } from "./navigation.js";
 
 test("walking and jumping toward either snowbank stop before the wall", () => {
   const eye = HOUSE.ground + HOUSE.eye;
@@ -60,4 +61,13 @@ test("the gateway leaves enough room for equipment beside both stone pillars", (
       assert.ok(Math.abs(walk[2] - to) < 0.001);
     }
   }
+});
+
+test("a standing visitor can look down at the record without jumping", () => {
+  const [deckX, deckY, deckZ] = recordSource;
+  const [x, eye] = moveWalker([0, HOUSE.eye, deckZ], deckX, 0);
+  const angle = Math.atan2(eye - deckY, deckX - x);
+  assert.ok(angle > Math.PI / 12, "the record should be visible at more than a grazing angle");
+  assert.ok(cameraClearsObstacles(x, eye, deckZ));
+  assert.equal(cameraClearsObstacles(...recordSource), false, "the camera must not pass through the deck");
 });

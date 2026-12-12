@@ -342,8 +342,8 @@ export default function MinecraftPage() {
             {desktop ? <>
               {fullscreenSprint.status === "unavailable" ? "Ctrl sprint unavailable · Hold Q to sprint" : <>
                 {!locked && (resumeMouse ? "Click the scene to look · " : "Drag to look · ")}
-                {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Press E to retry playback" :
-                  "Click strings · 1–4 select record · E play/pause · K kick") :
+                {canFeed ? "F to feed koi" : recordPlayer.near ? (recordPlayer.error ? "Pick a record to try again" :
+                  "Click deck or sleeve · 1–4 play · R next · K kick") :
                   `WASD walk · Hold ${fullscreenSprint.status === "active" ? "Ctrl" : "Q"} to sprint · V camera`}
                 {ballMoved && " · B reset ball"}
                 {locked ? " · Esc unlock" : fullscreenSprint.status === "active" && " · Esc exit fullscreen"}

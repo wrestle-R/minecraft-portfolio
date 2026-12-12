@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sleeveHeight } from "../data/exhibitLayout";
 import { useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
 
@@ -59,7 +60,7 @@ export default function RecordSleeve({ record, index, active, onSelect }) {
   return (
     <group
       name={`record-sleeve-${index + 1}`}
-      position={[-0.72 + index * 0.62, active ? 2.31 : 2.25, active ? 0.169 : 0.115]}
+      position={[-0.72 + index * 0.62, active ? sleeveHeight + 0.06 : sleeveHeight, active ? 0.169 : 0.115]}
       rotation={[0, 0, (1.5 - index) * 0.038]}
     >
       <mesh>

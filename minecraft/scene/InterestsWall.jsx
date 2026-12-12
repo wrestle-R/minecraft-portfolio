@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
-import headphones from "../assets/textures/interests/headphones.webp";
 import arch from "../assets/textures/interests/arch-linux-mark.svg";
 import VoxelBlocks from "./VoxelBlocks";
 import Turntable from "./Turntable";
@@ -10,13 +9,10 @@ import { interestsWallPosition, turntableShelf } from "../data/exhibitLayout";
 
 const wall = [
   [0, 2.49, 0, 3.7, 3.82, 0.14, "#543524"],
-  turntableShelf,
-  [-0.55, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
-  [1.3, 1.08, 0.27, 0.17, 0.19, 0.47, "#553522"],
+  ...turntableShelf,
 ];
-const art = { headphones, arch };
 
-function drawBoard(ctx, images) {
+function drawBoard(ctx, logo) {
   ctx.fillStyle = "#694931";
   ctx.fillRect(0, 0, 1000, 1000);
   for (let y = 0; y < 1000; y += 14) {
@@ -71,19 +67,6 @@ function drawBoard(ctx, images) {
     ctx.textAlign = "center";
     ctx.fillText(str, 0, y);
   }
-  function sticker(name, width, height) {
-    const image = images[name];
-    if (!image) return;
-    const scale = Math.min(width / image.width, height / image.height);
-    const w = image.width * scale,
-      h = image.height * scale;
-    ctx.shadowColor = "#1e140fc0";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 8;
-    ctx.drawImage(image, -w / 2, -h / 2, w, h);
-    ctx.shadowColor = "transparent";
-  }
-
   at(765, 325, 0.09, () => {
     paper(325, 248, "#50604e");
     ctx.strokeStyle = "#d6dcc367";
@@ -99,8 +82,8 @@ function drawBoard(ctx, images) {
     ctx.stroke();
   });
   pin(799, 198, "#d88e51");
-  at(587, 947, -0.035, () => {
-    paper(262, 74, "#d3ba91");
+  at(172, 276, -0.055, () => {
+    paper(238, 74, "#d3ba91");
     ctx.fillStyle = "#a73e2c";
     ctx.fillRect(-114, -26, 228, 23);
     label("RUNNING", -9, 16, "#f5e4bf");
@@ -114,18 +97,16 @@ function drawBoard(ctx, images) {
     }
   });
 
-  at(268, 327, -0.15, () => {
-    paper(156, 169, "#e2e0cb");
-    at(0, -17, 0, () => sticker("arch", 121, 112));
-    label("Arch Linux", 64, 18);
+  at(435, 329, -0.035, () => {
+    paper(214, 230, "#f5f1df");
+    if (logo) ctx.drawImage(logo, -84, -94, 168, 168);
+    label("Arch Linux", 95, 24);
   });
-  pin(260, 237, "#94a99f");
+  pin(435, 217, "#94a99f");
 
-  at(458, 296, 0.14, () => sticker("headphones", 169, 161));
-
-  at(122, 414, 0.07, () => {
-    paper(174, 56, "#a77359");
-    label("Sitcom reruns", 7, 17, "#fff0d2");
+  at(164, 395, 0.07, () => {
+    paper(223, 64, "#a77359");
+    label("Sitcom reruns", 7, 21, "#fff0d2");
   });
 
   at(450, 100, -0.087, () => {
@@ -145,20 +126,11 @@ function Pinboard() {
     canvas.width = canvas.height = 1000;
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
-    const assets = Object.entries(art).map(async ([name, src]) => {
-      const image = new Image();
-      image.src = src;
-      await image.decode();
-      return [name, image];
-    });
-    Promise.allSettled([...assets, document.fonts.load("54px Monocraft")]).then((results) => {
+    const logo = new Image();
+    logo.src = arch;
+    Promise.allSettled([logo.decode(), document.fonts.load("54px Monocraft")]).then(() => {
       if (!live) return;
-      const images = Object.fromEntries(
-        results
-          .slice(0, assets.length)
-          .flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
-      );
-      drawBoard(canvas.getContext("2d"), images);
+      drawBoard(canvas.getContext("2d"), logo.naturalWidth ? logo : null);
       texture.needsUpdate = true;
       setMap(texture);
       invalidate();

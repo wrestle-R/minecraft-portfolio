@@ -23,7 +23,6 @@ for (const side of [-1, 1]) {
 }
 for (const [x, z] of [[0.8, -1.15], [-0.76, 1.12], [0.57, -0.99]]) {
   basin.push([x, 0.553, z, 0.26, 0.025, 0.28, "#589253"]);
-  basin.push([x + 0.02, 0.58, z, 0.085, 0.045, 0.09, "#f3caab"]);
 }
 function fish(mark, tail) {
   return [

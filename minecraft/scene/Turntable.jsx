@@ -10,13 +10,12 @@ import {
   Vector3,
 } from "three";
 import { records } from "../data/records";
-import { turntablePosition as deck } from "../data/exhibitLayout";
+import { turntablePosition as deck, recordPosition, sleeveHeight } from "../data/exhibitLayout";
 import VoxelBlocks from "./VoxelBlocks";
 import RecordSleeve from "./RecordSleeve";
 
-const spindleX = -0.265;
-const discY = 0.339;
-const landing = new Vector3(deck[0] + spindleX, deck[1] + discY, deck[2]);
+const spindleX = recordPosition[0] - deck[0];
+const landing = new Vector3(...recordPosition);
 const flightDuration = 840;
 const turntableSpeed = (33.33 * Math.PI * 2) / 60;
 const horizontal = new Quaternion();
@@ -153,7 +152,7 @@ export default function Turntable({ recordPlayer }) {
       const sleeveX = -0.72 + active.index * 0.62;
       disc.current.position.set(
         MathUtils.lerp(sleeveX, landing.x, travel),
-        MathUtils.lerp(2.31, landing.y, travel) + 0.32 * Math.sin(Math.PI * time),
+        MathUtils.lerp(sleeveHeight + 0.06, landing.y, travel) + 0.32 * Math.sin(Math.PI * time),
         MathUtils.lerp(0.28, landing.z, travel) + 0.36 * Math.sin(Math.PI * time),
       );
       disc.current.quaternion.copy(upright).slerp(horizontal, MathUtils.smoothstep(time, 0.26, 0.87));
@@ -166,7 +165,7 @@ export default function Turntable({ recordPlayer }) {
     }
     if (
       inFlight ||
-      (!reduced.matches && moving) ||
+      (!reduced.matches && moving && recordPlayer.near) ||
       Math.abs(arm.current.rotation.y - armTarget) > 0.003 ||
       Math.abs(arm.current.rotation.x - (inFlight ? -0.17 : 0)) > 0.003
     )
@@ -187,6 +186,10 @@ export default function Turntable({ recordPlayer }) {
       <Vinyl record={recordPlayer.record} disc={disc} />
       <group name="vinyl-turntable" position={deck}>
         <VoxelBlocks blocks={chassis} />
+        <mesh position={[0, 0.18, 0]} userData={{ exhibitAction: recordPlayer.play }}>
+          <boxGeometry args={[1.91, 0.36, 0.95]} />
+          <meshBasicMaterial visible={false} />
+        </mesh>
         <mesh position={[spindleX, 0.279, 0]}>
           <cylinderGeometry args={[0.385, 0.389, 0.066, 72]} />
           <meshStandardMaterial color="#a4a7a6" roughness={0.37} metalness={0.48} />
@@ -236,7 +239,7 @@ export default function Turntable({ recordPlayer }) {
             ]}
           />
         </group>
-        <mesh position={[-0.746, 0.267, 0.296]} userData={{ exhibitAction: recordPlayer.toggle }}>
+        <mesh position={[-0.746, 0.267, 0.296]}>
           <cylinderGeometry args={[0.065, 0.07, 0.035, 24]} />
           <meshStandardMaterial color="#cfc1a7" roughness={0.33} metalness={0.57} />
         </mesh>

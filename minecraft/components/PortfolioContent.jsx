@@ -136,7 +136,7 @@ export default function PortfolioContent({ section, theme }) {
             to sprint, Shift to crouch, and V to switch camera views. Press Escape to release the mouse.
           </dd>
           <dt>Wall of Interests</dt>
-          <dd>Click guitar strings to play them, roll the football by walking into it, or choose a record with 1–4.</dd>
+          <dd>Click the guitar strings or walk into the football. Click a sleeve or press 1–4 to play a record. Walk away and the music fades.</dd>
           <dt>Prefer reading?</dt>
           <dd>
             The accessible version has the same projects, experience, and

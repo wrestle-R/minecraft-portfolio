@@ -16,7 +16,6 @@ import houseUrl from "../assets/models/house.glb?url";
 import SkyClock from "../components/SkyClock";
 import DisplayBoard from "./DisplayBoard";
 import WorldLighting from "./WorldLighting";
-import SnowLilies from "./SnowLilies";
 import useDaylight from "./useDaylight";
 import CameraRig from "../controls/CameraRig";
 import KoiPond from "./KoiPond";
@@ -30,9 +29,14 @@ function House({ onProgress }) {
   const { scene } = useLoader(GLTFLoader, houseUrl, undefined, onProgress);
   const world = useMemo(() => {
     const copy = scene.clone(true);
+    let foliage;
+    copy.traverse((mesh) => {
+      if (mesh.material?.name.endsWith("/dark_oak_leaves")) foliage = mesh.material;
+    });
     copy.traverse((mesh) => {
       if (!mesh.isMesh) return;
-      const source = mesh.material;
+      const source = foliage && mesh.material.name.endsWith("/flowering_azalea_leaves")
+        ? foliage : mesh.material;
       const luminous = /lantern|glowstone/.test(source.name);
       mesh.castShadow = !luminous;
       mesh.receiveShadow = true;
@@ -46,7 +50,7 @@ function House({ onProgress }) {
             roughness: 0.94,
             metalness: 0,
             alphaTest: source.alphaTest,
-            side: /chain|flower|daisy/.test(source.name)
+            side: /chain/.test(source.name)
               ? DoubleSide
               : source.side,
           });
@@ -204,7 +208,6 @@ export default function HouseScene({
           </div>
         }
       >
-        {!presentation && <SnowLilies />}
         <House onProgress={onProgress} />
         <EntranceDetails preset={preset} />
         <DisplayBoard

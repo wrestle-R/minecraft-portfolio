@@ -37,6 +37,18 @@ const fragmentShader = `
     float halo = pow(max(sunDot, 0.), 7.) * (1. - .83 * height);
     sky = mix(sky, sunColor, halo * twilightGlow * .60);
 
+    // A curtain of northern lights over the valley, in the same stepped
+    // sky coordinates as the moon. Fade it out before dawn.
+    if (moonContrast > 0. && view.z > .35 && view.y > .09) {
+      float bearing = floor(atan(view.x, view.z) * 240.) / 240.;
+      float edge = .31 + .064 * sin(bearing * 6.) + .033 * sin(bearing * 15. + .8);
+      float h = floor(view.y * 220.) / 220. - edge;
+      float veil = smoothstep(-.03, .012, h) * (1. - smoothstep(.012, .21, h));
+      float beam = .7 + .14 * sin(bearing * 86.) + .12 * cos(bearing * 137.);
+      float fade = smoothstep(.4, .87, view.z) * moonContrast * (1. - smoothstep(.09, .21, h));
+      sky += mix(vec3(.033,.32,.21), vec3(.15,.07,.32), smoothstep(.004, .14, h)) * beam * veil * fade;
+    }
+
     if (sunDot > .95 && view.y > 0.) {
       vec2 q = tile(view, sunDirection, .043);
       vec2 block = abs(floor(q * 12. + .5) / 12.);

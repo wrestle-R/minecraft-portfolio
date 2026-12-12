@@ -1,39 +1,62 @@
-import { useMemo } from "react";
-import { Float32BufferAttribute, PlaneGeometry } from "three";
-import { snowbankZ } from "../data/clearing";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Box3, Frustum, Matrix4, Vector3 } from "three";
+import { bridgeEnd, bridgeZ, trackY } from "../data/valley";
+import { alpineTrain, valleyDetails } from "./ValleyDetails";
+import { valleyTerrain } from "./ValleyTerrain";
+import { Lake, ValleyMaterial } from "./ValleyMaterials";
 import VoxelBlocks from "./VoxelBlocks";
 
-const drifts = [];
-for (let x = -21; x <= 21; x++) {
-  const front = snowbankZ(x);
-  const height = 0.55 + 0.25 * Math.floor(2 + 2 * Math.cos(x * 0.45));
-  drifts.push([x, -6 + height / 2, front + 1.5, 1, height, 3, "#e4eced"]);
-  drifts.push([x, -6 + height, front + 4.5, 1, height * 2, 3, "#dae4e9"]);
-}
+const valley = new Box3(new Vector3(-69, -9, 24), new Vector3(69, 29, 91));
+const railway = new Box3(
+  new Vector3(-bridgeEnd, trackY, bridgeZ - 1),
+  new Vector3(bridgeEnd, trackY + 2, bridgeZ + 1),
+);
 
-// Continue the terrain beneath the baked ravine, fading the distant silhouette into the sky.
-export default function Snowfield() {
-  const terrain = useMemo(() => {
-    const geometry = new PlaneGeometry(150, 150, 50, 50);
-    geometry.rotateX(-Math.PI / 2);
-    const points = geometry.attributes.position;
-    const colors = [];
-    for (let i = 0; i < points.count; i++) {
-      const x = points.getX(i), z = points.getZ(i);
-      const distance = Math.hypot(x, z);
-      const ridge = Math.min(1, Math.max(0, (distance - 32) / 12));
-      const height = 2 + Math.sin(x * 0.12 + z * 0.08) + Math.cos(z * 0.2);
-      points.setY(i, -6.04 + ridge * height);
-      colors.push(1, 1, 1, Math.min(1, Math.max(0, (72 - distance) / 22)));
+export default function Snowfield({ sky }) {
+  const landscape = useRef(null);
+  const train = useRef(null);
+  const water = useRef(null);
+  const terrain = useMemo(valleyTerrain, []);
+  const details = useMemo(valleyDetails, []);
+  const cars = useMemo(alpineTrain, []);
+  const view = useMemo(() => new Frustum(), []);
+  const matrix = useMemo(() => new Matrix4(), []);
+  const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
+  const elapsed = useRef(0);
+  const wake = useRef(0);
+  useEffect(() => () => clearTimeout(wake.current), []);
+  useFrame(({ camera, invalidate }, delta) => {
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    landscape.current.visible = view.intersectsBox(valley);
+    if (!landscape.current.visible || !view.intersectsBox(railway) || reduced.matches) return;
+    // Turn around only after the last carriage has disappeared inside the mountain.
+    elapsed.current += Math.min(delta, .1);
+    const distance = elapsed.current * 3.2;
+    train.current.position.x = 30 - Math.abs((distance + 30) % 120 - 60);
+    water.current.uniforms.time.value = elapsed.current;
+    water.current.uniforms.carriage.value = train.current.position.x;
+    // Leave camera motion uncapped. The train alone only needs 30 frames/s.
+    if (!wake.current) {
+      wake.current = setTimeout(() => {
+        wake.current = 0;
+        invalidate();
+      }, 1000 / 30);
     }
-    geometry.setAttribute("color", new Float32BufferAttribute(colors, 4));
-    geometry.computeVertexNormals();
-    return geometry;
-  }, []);
-  return <>
-    <mesh geometry={terrain} receiveShadow>
-      <meshLambertMaterial vertexColors color="#e3eaed" transparent depthWrite={false} />
-    </mesh>
-    <VoxelBlocks blocks={drifts} />
-  </>;
+  });
+  return (
+    <group ref={landscape} name="Alpine valley">
+      <mesh geometry={terrain}>
+        <ValleyMaterial sky={sky} terrain />
+      </mesh>
+      <Lake sky={sky} material={water} />
+      <VoxelBlocks blocks={details.blocks}><ValleyMaterial sky={sky} /></VoxelBlocks>
+      <VoxelBlocks blocks={details.lights}><meshBasicMaterial toneMapped={false} /></VoxelBlocks>
+      <group ref={train} position={[0, trackY, bridgeZ]}>
+        <VoxelBlocks blocks={cars.blocks}><ValleyMaterial sky={sky} /></VoxelBlocks>
+        <VoxelBlocks blocks={cars.lights}><meshBasicMaterial toneMapped={false} /></VoxelBlocks>
+      </group>
+    </group>
+  );
 }

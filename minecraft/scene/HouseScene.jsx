@@ -209,7 +209,6 @@ export default function HouseScene({
           </div>
         }
       >
-        <Snowfield />
         <House onProgress={onProgress} />
         <EntranceDetails preset={preset} />
         <DisplayBoard
@@ -245,6 +244,7 @@ export default function HouseScene({
           onRecordRange={recordPlayer?.setNear}
         />}
         {!presentation && exploring && <Football controller={controller} onBallMoved={onBallMoved} />}
+        <Snowfield sky={sky} />
         <WorldLighting sky={sky} />
       </Canvas>
       {!presentation && <SkyClock sky={sky} />}

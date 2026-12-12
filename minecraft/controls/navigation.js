@@ -3,6 +3,7 @@ import { exhibitBoxes, exhibitGapSquared } from "../data/exhibitLayout.js";
 import { pondFloor } from "../data/pond.js";
 import gatewayBoxes from "../assets/models/gateway-collision.json" with { type: "json" };
 import lanterns from "../assets/models/lanterns.json" with { type: "json" };
+import { snowbankZ } from "../data/clearing.js";
 
 const standingLanterns = lanterns.filter(lantern => lantern.floor);
 const stairLanternBoxes = lanterns.flatMap(lantern => lantern.boxes ?? []);
@@ -31,7 +32,7 @@ function interiorFloor(x, z) {
 
 export function floorAt(x, z) {
   const r = HOUSE.radius;
-  if (z < HOUSE.back + r || z > 27 - r) return null;
+  if (z < HOUSE.back + r || z > snowbankZ(x) - r) return null;
   if (!clearsEntranceTerrain(x, z, r)) return null;
   if (z > -28.1 && z < -25.9 && Math.abs(x) > 3.7) return null;
   for (const center of [-5, -10, -15, -20, -25]) {
@@ -51,7 +52,8 @@ export function floorAt(x, z) {
   if (z < 0) return Math.abs(x) < HOUSE.halfWidth - 0.7 - r ? interiorFloor(x, z) : null;
   if (z < HOUSE.stairStart) return Math.abs(x) < 4.5 - r ? 0 : null;
   if (z <= HOUSE.stairEnd) return -(z - HOUSE.stairStart) / 2;
-  return Math.abs(x) < 7 - r ? HOUSE.ground : null;
+  const halfWidth = z >= 24 ? 9 : 7;
+  return Math.abs(x) < halfWidth - r ? HOUSE.ground : null;
 }
 
 function clearsExhibits(x, z) {

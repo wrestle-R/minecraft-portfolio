@@ -16,6 +16,7 @@ import houseUrl from "../assets/models/house.glb?url";
 import SkyClock from "../components/SkyClock";
 import DisplayBoard from "./DisplayBoard";
 import WorldLighting from "./WorldLighting";
+import Snowfield from "./Snowfield";
 import useDaylight from "./useDaylight";
 import CameraRig from "../controls/CameraRig";
 import KoiPond from "./KoiPond";
@@ -208,6 +209,7 @@ export default function HouseScene({
           </div>
         }
       >
+        <Snowfield />
         <House onProgress={onProgress} />
         <EntranceDetails preset={preset} />
         <DisplayBoard

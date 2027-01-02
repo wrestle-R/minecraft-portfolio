@@ -5,6 +5,12 @@ export const journalPosition = [4.35, 0, -1.0];
 // Short descriptions for the in-world index. The full posts open on the blog.
 export const journalPosts = [
   [
+    "The Plot Thickens",
+    "Dec 31, 2026",
+    "December, romcoms, football and a new year.",
+    "the-plot-thickens",
+  ],
+  [
     "We fell in code in October",
     "Nov 18, 2026",
     "A month of projects, a hackathon and life in the village.",
